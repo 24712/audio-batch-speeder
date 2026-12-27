@@ -1,0 +1,2 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<playlist version="1" xmlns="http://xspf.org/ns/0/"><trackList><track><location>../input/01_tone.wav</location><title>نغمة 440</title><duration>3000</duration></track><track><location>../input/ghost.wav</location><title>مفقود</title></track></trackList></playlist>

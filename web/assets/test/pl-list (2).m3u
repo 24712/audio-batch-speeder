@@ -1,0 +1,8 @@
+#EXTM3U
+#EXTINF:3,نغمة 440
+../input/01_tone.wav
+#EXTINF:4,نغمة 220
+../input/03_tone.mp3
+#EXTINF:20,مزيج ستيريو
+../input/mix_stereo_20s.wav
+../input/does_not_exist.wav
