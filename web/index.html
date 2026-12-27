@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resona Batch Engine v0.6.2 — معاينة وتحويل محلي</title>
+  <title>Resona Batch Engine v0.7 — معاينة وتحويل محلي</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; }
     body {
@@ -192,12 +193,71 @@
     .error-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; line-height: 1.45;
       color: #fecaca; max-height: 340px; overflow: auto; }
+
+    /* ===================== v0.7 ===================== */
+    .tabs { display: flex; gap: 6px; margin: 0 0 12px; border-bottom: 1px solid #334155; }
+    .tab {
+      background: transparent; border: 1px solid transparent; border-bottom: none;
+      border-radius: 8px 8px 0 0; padding: 8px 16px; color: #94a3b8; font-weight: 600;
+    }
+    .tab[aria-selected="true"] { background: #0f172a; border-color: #334155; color: #f8fafc; }
+    .tab:focus-visible { outline: 2px solid #38bdf8; outline-offset: 2px; }
+    .tab-panel[hidden] { display: none; }
+    .field { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    input[type="text"], select {
+      background: #0f172a; color: #f8fafc; border: 1px solid #475569; border-radius: 8px;
+      padding: 7px 9px; font-size: 0.85rem; font-family: inherit; max-width: 100%;
+    }
+    input.speed-input { width: 96px; font-family: ui-monospace, monospace; }
+    .hint { color: #94a3b8; font-size: 0.74rem; line-height: 1.5; }
+    .warnbox {
+      margin: 8px 0; padding: 8px 10px; border-radius: 8px; font-size: 0.8rem; line-height: 1.5;
+      background: #422006; border: 1px solid #a16207; color: #fef08a;
+    }
+    .badge { flex-shrink: 0; font-size: 0.72rem; padding: 2px 8px; border-radius: 999px; border: 1px solid #334155; color: #94a3b8; }
+    .badge.ready { color: #86efac; border-color: #166534; background: #052e16; }
+    .badge.missing { color: #fca5a5; border-color: #991b1b; background: #1f0a0a; }
+    .badge.ambiguous { color: #fcd34d; border-color: #a16207; background: #422006; }
+    .badge.unsupported { color: #c4b5fd; border-color: #5b21b6; background: #1e1b4b; }
+    .pl-list { max-height: 320px; overflow: auto; margin-top: 8px; }
+    .pl-item { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; font-size: 0.82rem; border: 1px solid transparent; }
+    .pl-item:hover { background: #132033; }
+    .pl-item.current { border-color: #38bdf8; background: #132033; }
+    .pl-item .pl-name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+    .pl-item.ready .pl-name { cursor: pointer; }
+    .pl-item .pl-note { color: #94a3b8; font-size: 0.72rem; }
+    .player-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(96px, 1fr)); gap: 6px; margin: 10px 0; }
+    .player-grid button { padding: 8px 6px; font-size: 0.82rem; }
+    .seek-row { display: flex; align-items: center; gap: 8px; font-size: 0.76rem; color: #94a3b8; font-family: ui-monospace, monospace; }
+    .seek-row input[type="range"] { flex: 1; accent-color: #3b82f6; min-width: 90px; }
+    .vol-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .vol-row input[type="range"] { flex: 1; max-width: 200px; accent-color: #3b82f6; }
+    .now { font-size: 0.9rem; color: #e2e8f0; margin: 6px 0 0; overflow-wrap: anywhere; }
+    .now .sub { color: #94a3b8; font-size: 0.76rem; }
+    .speaker-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: 6px; margin: 8px 0; }
+    button.danger { background: #7f1d1d; border-color: #b91c1c; }
+    button.danger:hover { background: #b91c1c; border-color: #ef4444; }
+    button.ghost { background: transparent; }
+    .q-speed { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
+    .q-speed input { width: 74px; padding: 4px 6px; font-size: 0.76rem; }
+    .q-speed .tag { font-size: 0.68rem; color: #7dd3fc; font-family: ui-monospace, monospace; }
+    @media (max-width: 430px) {
+      .card { padding: 14px; }
+      .player-grid { grid-template-columns: repeat(3, 1fr); }
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Resona Batch Engine (RBE) — v0.6.2</h1>
+    <h1>Resona Batch Engine (RBE) — v0.7</h1>
     <p class="build" id="buildLine">بناء الصفحة: ...</p>
+
+    <div class="tabs" role="tablist" aria-label="أقسام التطبيق">
+      <button class="tab" id="tab-convert" role="tab" type="button" aria-selected="true" aria-controls="panel-convert" tabindex="0">التحويل</button>
+      <button class="tab" id="tab-player" role="tab" type="button" aria-selected="false" aria-controls="panel-player" tabindex="-1">المشغل</button>
+    </div>
+
+    <div class="tab-panel" id="panel-convert" role="tabpanel" aria-labelledby="tab-convert">
     <div class="notice">
       تنبيه: هذه النسخة للمعاينة والتجربة السريعة. التحويل داخل المتصفح أبطأ ومحدود بملفات لا تتجاوز <strong>100 MB</strong>،
       ولا يدعم تعدد المسارات (multi-thread) على GitHub Pages لأن <code>SharedArrayBuffer</code> يتطلب ترويسات أمان غير متاحة هناك.
@@ -226,6 +286,17 @@
       <span class="val" id="speedValue">1.00x</span>
     </div>
 
+    <div class="slider-row" style="align-items: flex-start;">
+      <label for="speedManual">سرعة مفتوحة (يدوي):</label>
+      <div class="field" style="flex: 1;">
+        <input type="text" id="speedManual" class="speed-input" placeholder="1/2 أو 1.5 أو 1024" inputmode="text" autocomplete="off" />
+        <button id="speedApplyBtn" type="button">تطبيق</button>
+        <button id="speedClearBtn" type="button" class="ghost">مسح</button>
+        <span class="hint" id="speedManualMsg">يقبل أرقاماً موجبة أو كسوراً (1/2، 1/1.5). فوق 10x يظهر تنبيه.</span>
+      </div>
+    </div>
+    <div class="warnbox" id="speedWarn" hidden></div>
+
     <p style="margin: 8px 0 4px; color: #cbd5e1; font-size: 0.88rem;">
       اضغط على زر السرعة للمعاينة الفورية، وحدد مربع الاختيار (✓) لتصدير نفس السرعة ضمن التحويل المتعدد:
     </p>
@@ -240,8 +311,14 @@
 
     <div class="row">
       <button id="convertBtn" class="primary" type="button">تحويل وتصدير السرعات المحددة</button>
+      <button id="cancelBtn" type="button" class="danger" style="display: none;">إيقاف الدفعة</button>
+      <button id="retryBtn" type="button" style="display: none;">إعادة الفاشلين فقط</button>
       <button id="downloadAllBtn" type="button" style="display: none;">تحميل الكل</button>
+      <button id="zipBtn" type="button" style="display: none;">تنزيل ZIP</button>
       <button id="csvBtn" type="button" style="display: none;">تنزيل CSV</button>
+      <button id="settingsExportBtn" type="button">حفظ الإعدادات JSON</button>
+      <button id="settingsImportBtn" type="button">استيراد الإعدادات</button>
+      <input type="file" id="settingsImportInput" accept="application/json,.json" hidden />
     </div>
 
     <div class="status" id="statusBox">
@@ -258,10 +335,98 @@
     </div>
 
     <div class="outputs" id="outputs"></div>
+
+    <div class="panel" id="summaryPanel" hidden>
+      <h3>ملخص آخر دفعة</h3>
+      <div id="summaryBody" class="hint"></div>
+    </div>
+
+    <div class="panel" id="speakerPanel">
+      <h3>اختبار وتنظيف السماعة</h3>
+      <div class="warnbox" style="margin: 0 0 8px;">
+        تحذير أمان: ابدأ بصوت منخفض وارفعه تدريجياً، لا تُطل التشغيل، وأبعد السماعة عن أذنك وعن الأطفال.
+        هذه النغمات تساعد مع الأتربة والرطوبة الخفيفة فقط، ولا تُصلح عطلاً ميكانيكياً أو ماءً داخل السماعة.
+      </div>
+      <div class="speaker-row">
+        <select id="speakerMode" aria-label="نوع النغمة">
+          <option value="sweep">مسح ترددي 140–800 هرتز</option>
+          <option value="low">تردد منخفض 165 هرتز</option>
+          <option value="pulse">نبضات 220 هرتز</option>
+        </select>
+        <select id="speakerDuration" aria-label="المدة">
+          <option value="10">10 ثوانٍ</option>
+          <option value="20" selected>20 ثانية</option>
+          <option value="30">30 ثانية</option>
+        </select>
+        <div class="vol-row">
+          <span class="hint">الصوت</span>
+          <input type="range" id="speakerVolume" min="0.02" max="0.6" step="0.01" value="0.25" />
+          <span class="hint" id="speakerVolVal">0.25</span>
+        </div>
+      </div>
+      <div class="row" style="margin: 6px 0 0;">
+        <button id="speakerStartBtn" type="button" class="primary">تشغيل الاختبار</button>
+        <button id="speakerStopBtn" type="button" class="danger">STOP — إيقاف فوري</button>
+        <span class="hint" id="speakerStatus">متوقف.</span>
+      </div>
+    </div>
+    </div>
+
+    <div class="tab-panel" id="panel-player" role="tabpanel" aria-labelledby="tab-player" hidden>
+      <div class="panel">
+        <h3>قائمة التشغيل</h3>
+        <div class="row" style="margin: 0 0 8px;">
+          <input type="file" id="playlistInput" accept=".m3u,.m3u8,.pls,.xspf,.wpl,.asx,.wax,.txt,.cue" />
+          <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
+          <button id="folderBtn" type="button">اختيار مجلد الصوتيات</button>
+          <button id="playlistClearBtn" type="button" class="ghost">مسح القائمة</button>
+        </div>
+        <p class="hint">
+          صيغ مدعومة: M3U/M3U8، PLS، XSPF، WPL، ASX/WAX، TXT — مع كشف تلقائي للنوع من المحتوى.
+          ملفات CUE تُعرض صراحةً كغير مدعومة (مقطع بمقطع) ولا تُتجاهل بصمت.
+          اختر مجلد الصوتيات (أو أسقطه) لربط المسارات عبر فهرس Map مطبّع (basename + toLowerCase + NFC).
+        </p>
+        <div class="hint" id="plSummary">لا توجد قائمة محمّلة.</div>
+        <div class="pl-list" id="plList"></div>
+        <div class="row" style="margin: 8px 0 0;">
+          <button id="plToQueueBtn" type="button">إضافة المسارات الجاهزة لقائمة التحويل</button>
+        </div>
+      </div>
+
+      <div class="panel">
+        <h3>المشغل</h3>
+        <div class="now" id="nowPlaying">لا شيء قيد التشغيل.<div class="sub">اختر مساراً جاهزاً من القائمة.</div></div>
+        <div class="seek-row">
+          <span id="curTime">0:00</span>
+          <input type="range" id="seekBar" min="0" max="1000" step="1" value="0" aria-label="شريط التقدم" />
+          <span id="durTime">0:00</span>
+        </div>
+        <div class="player-grid">
+          <button id="prevBtn" type="button">⏮ السابق</button>
+          <button id="rewBtn" type="button">−10 ث</button>
+          <button id="playBtn" type="button" class="primary">▶ تشغيل</button>
+          <button id="fwdBtn" type="button">+10 ث</button>
+          <button id="nextBtn" type="button">التالي ⏭</button>
+          <button id="repeatBtn" type="button">تكرار: مطفأ</button>
+          <button id="shuffleBtn" type="button">عشوائي: مطفأ</button>
+          <button id="muteBtn" type="button">كتم</button>
+        </div>
+        <div class="vol-row">
+          <span class="hint">الصوت</span>
+          <input type="range" id="volRange" min="0" max="1" step="0.01" value="1" aria-label="مستوى الصوت" />
+          <span class="hint" id="volVal">100%</span>
+        </div>
+        <audio id="plPlayer" preload="metadata"></audio>
+        <p class="hint">
+          اختصارات: Space تشغيل/إيقاف، → تقديم 5 ثوانٍ، ← تأخير 5 ثوانٍ، ↑/↓ الصوت.
+          السرعة الحالية <span id="plSpeedLabel">1.00x</span> مشتركة مع تبويب التحويل والسلايدر والحقل اليدوي.
+        </p>
+      </div>
+    </div>
   </div>
 
   <script type="module">
-    const BUILD = "0.6.2-20261227T1909Z";
+    const BUILD = "0.7.0-20261227T2030Z";
     const MAX_FILE_MB = 100;
     // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
     // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
@@ -275,6 +440,7 @@
     const PRESETS = [
       { id: "1_8", label: "1/8x (0.125x)", suffix: "0.125x", val: 1 / 8 },
       { id: "1_4", label: "1/4x (0.25x)", suffix: "0.25x", val: 1 / 4 },
+      { id: "1_3", label: "1/3x (0.33x)", suffix: "0.3333x", val: 1 / 3 },
       { id: "1_2", label: "1/2x (0.50x)", suffix: "0.5x", val: 1 / 2 },
       { id: "1_1_5", label: "1/1.5x (0.67x)", suffix: "0.67x", val: 1 / 1.5 },
       { id: "1", label: "1x", suffix: "1x", val: 1 },
@@ -318,7 +484,7 @@
     const estimateBody = document.getElementById("estimateBody");
 
     document.getElementById("buildLine").textContent =
-      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js | متعدد الملفات: نعم | سلايدر: نعم`;
+      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js | تبويبان: تحويل + مشغل | سلايدر + سرعة يدوية | قوائم تشغيل: نعم`;
     console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD} | estimate ${CAL_BITRATE_KBPS} kbps ±${VBR_SPREAD * 100}%`);
 
     function rawErrorText(err) {
@@ -362,9 +528,19 @@
 
     function setSpeed(speed, { fromSlider = false } = {}) {
       currentSpeed = speed;
-      player.preservesPitch = true;
-      player.defaultPlaybackRate = currentSpeed;
-      player.playbackRate = currentSpeed;
+      // متصفحات الويب بتقبل معدل تشغيل محدود (تقريباً 0.0625x..16x)
+      // فالسرعة الأعلي بتتطبق في ffmpeg فقط، والمشغل بيفضل على أقرب قيمة مدعومة.
+      const applyRate = (el) => {
+        if (!el) return;
+        const safe = Math.min(16, Math.max(0.0625, speed));
+        el.preservesPitch = true;
+        try { el.defaultPlaybackRate = safe; } catch (e) { /* مش مدعوم */ }
+        try { el.playbackRate = safe; } catch (e) { /* مش مدعوم */ }
+      };
+      applyRate(player);
+      applyRate(document.getElementById("plPlayer"));
+      const plLabel = document.getElementById("plSpeedLabel");
+      if (plLabel) plLabel.textContent = `${currentSpeed.toFixed(2)}x`;
       document.querySelectorAll(".speed-btn").forEach((btn) => {
         btn.classList.toggle("active", Math.abs(Number(btn.dataset.speed) - currentSpeed) < 1e-6);
       });
@@ -456,7 +632,7 @@
       let total = 0;
       let unknown = 0;
       queue.forEach((entry) => {
-        speeds.forEach((s) => {
+        entrySpeeds(entry, speeds).forEach((s) => {
           const bytes = estimateBytes(entry, s.val);
           if (bytes === null) unknown += 1;
           else total += bytes;
@@ -478,6 +654,54 @@
       } catch (e) {
         return { available: null, note: `فشل قراءة تقدير المساحة من المتصفح: ${e.message || e}` };
       }
+    }
+
+    function speedWrapFor(entry) {
+      const wrap = document.createElement("div");
+      wrap.className = "q-speed";
+      const input = document.createElement("input");
+      input.type = "text";
+      input.placeholder = "سرعة الملف";
+      input.value = entry.speedOverride ? speedLabel(entry.speedOverride.val) : "";
+      input.title = "سرعة مخصصة لهذا الملف فقط — اتركها فارغة لاستخدام سرعات الدفعة";
+      input.disabled = running;
+      input.addEventListener("change", () => {
+        const raw = input.value.trim();
+        if (!raw) {
+          entry.speedOverride = null;
+          setStatus(`ألغيت السرعة المخصصة لـ ${entry.file.name} — هيستخدم سرعات الدفعة.`);
+          renderQueue();
+          renderEstimate();
+          return;
+        }
+        const res = parseSpeedInput(raw, 10);
+        if (!res.ok) {
+          input.value = entry.speedOverride ? speedLabel(entry.speedOverride.val) : "";
+          setStatus(`سرعة مرفوضة لـ ${entry.file.name}: ${res.error}`, { error: true });
+          return;
+        }
+        entry.speedOverride = { val: res.speed, label: speedLabel(res.speed) };
+        if (res.warning) setStatus(`${entry.file.name}: ${res.warning}`);
+        else setStatus(`${entry.file.name}: سرعة مخصصة ${speedLabel(res.speed)}.`);
+        renderQueue();
+        renderEstimate();
+      });
+      wrap.appendChild(input);
+      if (entry.speedOverride) {
+        const tag = document.createElement("span");
+        tag.className = "tag";
+        tag.textContent = speedLabel(entry.speedOverride.val);
+        wrap.appendChild(tag);
+      }
+      return wrap;
+    }
+
+    function entrySpeeds(entry, speeds) {
+      if (entry.speedOverride) {
+        const sfx = speedLabel(entry.speedOverride.val);
+        return [{ label: sfx, suffix: sfx, val: entry.speedOverride.val, perFile: true }];
+      }
+      return speeds;
     }
 
     function renderQueue() {
@@ -526,6 +750,7 @@
         };
 
         row.appendChild(main);
+        row.appendChild(speedWrapFor(entry));
         row.appendChild(status);
         row.appendChild(remove);
         queueList.appendChild(row);
@@ -569,7 +794,7 @@
       let outputsCount = 0;
       queue.forEach((entry) => {
         totalIn += entry.file.size;
-        speeds.forEach((s) => {
+        entrySpeeds(entry, speeds).forEach((s) => {
           outputsCount += 1;
           const est = estimateBytes(entry, s.val);
           if (est === null) {
@@ -631,7 +856,7 @@
           return;
         }
         seq += 1;
-        const entry = { id: `q${seq}`, file, status: "", note: "في الانتظار", duration: null, channels: null };
+        const entry = { id: `q${seq}`, file, status: "", note: "في الانتظار", duration: null, channels: null, speedOverride: null };
         queue.push(entry);
         probeFile(file).then((info) => {
           entry.duration = info.duration;
@@ -773,7 +998,7 @@
     }
 
     function buildCsv() {
-      const header = ["input_file", "output_file", "speed", "output_bytes", "output_seconds", "status"];
+      const header = ["input_file", "output_file", "speed", "output_bytes", "output_seconds", "status", "note"];
       const lines = [header.join(",")];
       lastRunRows.forEach((row) => {
         lines.push([
@@ -783,7 +1008,22 @@
           csvEscape(row.size),
           csvEscape(row.duration === null || row.duration === undefined ? "" : row.duration.toFixed(3)),
           csvEscape(row.status),
+          csvEscape(row.note || ""),
         ].join(","));
+      });
+      // صفوف قائمة التشغيل: المفقود/المتكرر/غير المدعوم تظهر في الـCSV بحالتها
+      plTracks.forEach((t) => {
+        if (t.status === "missing" || t.status === "unsupported" || t.status === "ambiguous") {
+          lines.push([
+            csvEscape(t.path),
+            csvEscape("-"),
+            csvEscape("-"),
+            csvEscape(""),
+            csvEscape(""),
+            csvEscape(t.status),
+            csvEscape(t.note || ""),
+          ].join(","));
+        }
       });
       return "\ufeff" + lines.join("\r\n") + "\r\n";
     }
@@ -797,74 +1037,876 @@
       setStatus(`تم تجهيز CSV فيه ${lastRunRows.length} صف.`);
     });
 
-    convertBtn.addEventListener("click", async () => {
-      if (running) return;
-      if (!queue.length) {
-        setStatus("أضف ملفاً واحداً على الأقل (اختيار ملفات أو سحبها) قبل التحويل.", { error: true });
+    /* ===================== v0.7 ===================== */
+
+    // ----- التبويبات (role=tab + aria-selected + أسهم) -----
+    const tabConvert = document.getElementById("tab-convert");
+    const tabPlayer = document.getElementById("tab-player");
+    const tabsBar = document.querySelector(".tabs");
+    const tabList = [tabConvert, tabPlayer];
+    const panelConvert = document.getElementById("panel-convert");
+    const panelPlayer = document.getElementById("panel-player");
+
+    function selectTab(tab) {
+      tabList.forEach((t) => {
+        const on = t === tab;
+        t.setAttribute("aria-selected", on ? "true" : "false");
+        t.tabIndex = on ? 0 : -1;
+        const panel = document.getElementById(t.getAttribute("aria-controls"));
+        if (panel) panel.hidden = !on;
+      });
+      tab.focus();
+    }
+    tabList.forEach((t) => t.addEventListener("click", () => selectTab(t)));
+    tabsBar.addEventListener("keydown", (e) => {
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
+      const idx = tabList.indexOf(document.activeElement);
+      if (idx < 0) return;
+      e.preventDefault();
+      const dir = e.key === "ArrowRight" ? -1 : 1; // RTL
+      selectTab(tabList[(idx + dir + tabList.length) % tabList.length]);
+    });
+
+    // ----- §2: التحقق من السرعة اليدوية المفتوحة -----
+    export function parseSpeedInput(rawInput, warnAbove = 10) {
+      const raw = String(rawInput ?? "").trim().toLowerCase().replace(/x$/i, "").trim();
+      if (!raw) return { ok: false, error: "أدخل قيمة سرعة (مثال: 1/2 أو 1.5 أو 2)." };
+
+      let speed;
+      if (raw.includes("/")) {
+        const parts = raw.split("/");
+        if (parts.length !== 2) {
+          return { ok: false, error: `صيغة كسر غير صحيحة: "${rawInput}". مثال: 1/2 أو 1/1.5.` };
+        }
+        const num = Number(parts[0].trim());
+        const den = Number(parts[1].trim());
+        if (!Number.isFinite(num) || !Number.isFinite(den) || num <= 0 || den <= 0) {
+          return { ok: false, error: `البسط والمقام يجب أن يكونا أرقاماً أكبر من صفر: "${rawInput}".` };
+        }
+        speed = num / den;
+      } else {
+        speed = Number(raw);
+        if (!Number.isFinite(speed) || speed <= 0) {
+          return { ok: false, error: `قيمة سرعة غير صالحة: "${rawInput}". أدخل رقماً موجباً أو كسراً.` };
+        }
+      }
+
+      let warning = null;
+      if (speed > warnAbove || speed < 0.125) {
+        warning = `تنبيه: السرعة ${Number(speed.toPrecision(5))}x خارج المدى المعتاد وقد تشوّه الصوت أو تضغط الترددات خارج نطاق السمع.`;
+      }
+      return { ok: true, speed, warning };
+    }
+
+    function speedLabel(val) {
+      const n = Number(val);
+      if (Math.abs(n - 1) < 1e-9) return "1x";
+      return `${Number(n.toPrecision(4))}x`;
+    }
+
+    // ----- السرعة اليدوية المشتركة -----
+    const speedManual = document.getElementById("speedManual");
+    const speedWarn = document.getElementById("speedWarn");
+    const speedManualMsg = document.getElementById("speedManualMsg");
+    let manualSpeedWarning = null;
+
+    function applyManualSpeed({ silent = false } = {}) {
+      const res = parseSpeedInput(speedManual.value, 10);
+      if (!res.ok) {
+        manualSpeedWarning = null;
+        speedWarn.hidden = true;
+        speedManualMsg.textContent = res.error;
+        speedManualMsg.style.color = "#fca5a5";
+        if (!silent) setStatus(`سرعة مرفوضة: ${res.error}`, { error: true });
+        return res;
+      }
+      manualSpeedWarning = res.warning;
+      speedManualMsg.textContent = `السرعة المطبقة: ${speedLabel(res.speed)}`;
+      speedManualMsg.style.color = "#7dd3fc";
+      if (res.warning) {
+        speedWarn.textContent = res.warning;
+        speedWarn.hidden = false;
+      } else {
+        speedWarn.hidden = true;
+      }
+      sliderTouched = true;
+      setSpeed(res.speed);
+      renderEstimate();
+      if (!silent) {
+        setStatus(`تم تطبيق السرعة ${speedLabel(res.speed)}${res.warning ? " — مع تنبيه للسرعات العالية" : ""}.`);
+      }
+      return res;
+    }
+
+    document.getElementById("speedApplyBtn").addEventListener("click", () => applyManualSpeed());
+    speedManual.addEventListener("keydown", (e) => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        applyManualSpeed();
+      }
+    });
+    speedManual.addEventListener("blur", () => {
+      if (speedManual.value.trim()) applyManualSpeed({ silent: true });
+    });
+    document.getElementById("speedClearBtn").addEventListener("click", () => {
+      speedManual.value = "";
+      manualSpeedWarning = null;
+      speedWarn.hidden = true;
+      speedManualMsg.textContent = "تم المسح. السرعة الحالية من السلايدر/الأزرار.";
+      speedManualMsg.style.color = "#94a3b8";
+      sliderTouched = false;
+      setSpeed(1);
+      renderEstimate();
+      setStatus("تم مسح السرعة اليدوية والعودة إلى 1x.");
+    });
+
+    // ----- قوائم التشغيل: صيغ + كشف تلقائي + فهرس Map -----
+    const AUDIO_EXTS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "wma", "mp4"]);
+    const PL_KEY = "rbe.playlist.v1";
+    const plListEl = document.getElementById("plList");
+    const plSummaryEl = document.getElementById("plSummary");
+    const playlistInput = document.getElementById("playlistInput");
+    const folderInput = document.getElementById("folderInput");
+    const nowPlayingEl = document.getElementById("nowPlaying");
+
+    let plTracks = [];
+    let folderIndex = new Map();
+    let folderCount = 0;
+    let plName = "";
+    let plSeq = 0;
+
+    function nfcLower(s) { return String(s || "").normalize("NFC").toLowerCase(); }
+    function baseNameOf(p) {
+      const clean = String(p || "").replace(/\\/g, "/").replace(/[?#].*$/, "").trim();
+      const parts = clean.split("/");
+      return parts[parts.length - 1] || clean;
+    }
+    function extOf(name) {
+      const m = /\.([A-Za-z0-9]+)$/.exec(String(name || ""));
+      return m ? m[1].toLowerCase() : "";
+    }
+    function cleanPath(p) {
+      let out = String(p || "").trim();
+      if (/^file:\/\//i.test(out)) out = out.replace(/^file:\/\//i, "");
+      try { out = decodeURIComponent(out); } catch (e) { /* مش مُرمَّز */ }
+      return out.replace(/\\/g, "/");
+    }
+
+    function sniffPlaylistFormat(text, fileName) {
+      const ext = extOf(fileName);
+      if (["m3u", "m3u8", "pls", "xspf", "wpl", "asx", "wax", "txt", "cue"].includes(ext)) return ext;
+      const head = text.slice(0, 6000);
+      if (/^TRACK\s+\d+\s+AUDIO/im.test(head) && /^FILE\s+/im.test(head)) return "cue";
+      if (/<playlist[^>]+xmlns\s*=\s*["']http:\/\/xspf\.org/i.test(head)) return "xspf";
+      if (/<smil/i.test(head)) return "wpl";
+      if (/<asx/i.test(head)) return "asx";
+      if (/^\s*\[playlist\]/im.test(head)) return "pls";
+      if (/^#EXTM3U/im.test(head) || /^#EXTINF/im.test(head)) return "m3u";
+      return "txt";
+    }
+
+    function parseM3U(text) {
+      const out = [];
+      let title = null;
+      text.split(/\r?\n/).forEach((line) => {
+        const t = line.trim();
+        if (!t) return;
+        if (t.startsWith("#")) {
+          const m = /^#EXTINF:[^,]*,(.*)$/.exec(t);
+          if (m) title = m[1].trim();
+          return;
+        }
+        out.push({ path: t, title: title || baseNameOf(t) });
+        title = null;
+      });
+      return out;
+    }
+
+    function parsePLS(text) {
+      const rows = {};
+      text.split(/\r?\n/).forEach((line) => {
+        const m = /^([A-Za-z]+)(\d+)\s*=\s*(.*)$/.exec(line.trim());
+        if (!m) return;
+        const key = m[1].toLowerCase();
+        const idx = Number(m[2]);
+        rows[idx] = rows[idx] || {};
+        rows[idx][key] = m[3].trim();
+      });
+      return Object.keys(rows)
+        .map(Number)
+        .sort((a, b) => a - b)
+        .filter((k) => rows[k].file)
+        .map((k) => ({ path: rows[k].file, title: rows[k].title || baseNameOf(rows[k].file) }));
+    }
+
+    function parseXml(text) {
+      const doc = new DOMParser().parseFromString(text, "application/xml");
+      if (doc.querySelector("parsererror")) throw new Error("ملف XML غير صالح (parsererror) — الملف تالف أو مش XML فعلاً");
+      return doc;
+    }
+
+    function parseXSPF(text) {
+      const doc = parseXml(text);
+      return Array.from(doc.getElementsByTagName("track")).map((tr) => {
+        const loc = tr.getElementsByTagName("location")[0];
+        const title = tr.getElementsByTagName("title")[0];
+        const path = loc ? loc.textContent.trim() : "";
+        return { path, title: (title && title.textContent.trim()) || baseNameOf(path) };
+      }).filter((t) => t.path);
+    }
+
+    function parseWPL(text) {
+      const doc = parseXml(text);
+      return Array.from(doc.getElementsByTagName("media")).map((m) => {
+        const src = m.getAttribute("src") || "";
+        return { path: src, title: baseNameOf(src) };
+      }).filter((t) => t.path);
+    }
+
+    function parseASX(text) {
+      const doc = parseXml(text);
+      return Array.from(doc.getElementsByTagName("ref")).map((n) => {
+        const href = n.getAttribute("href") || "";
+        return { path: href, title: baseNameOf(href) };
+      }).filter((t) => t.path);
+    }
+
+    function parseCue(text, fileName) {
+      const tracks = [];
+      let fileRef = fileName;
+      let cur = null;
+      text.split(/\r?\n/).forEach((line) => {
+        const t = line.trim();
+        let m;
+        if ((m = /^FILE\s+"?([^"]+?)"?\s+\w+/i.exec(t))) { fileRef = m[1].trim(); return; }
+        if ((m = /^TRACK\s+(\d+)\s+(\w+)/i.exec(t))) { cur = { num: m[1] }; tracks.push(cur); return; }
+        if (cur && (m = /^TITLE\s+"?([^"]+)"?/i.exec(t))) cur.title = m[1].trim();
+      });
+      return tracks.map((tr) => ({
+        path: fileRef,
+        title: tr.title || `${baseNameOf(fileRef)} — مقطع ${tr.num}`,
+        unsupported: `CUE غير مدعوم في v0.7: المقطع ${tr.num} من ${baseNameOf(fileRef)} محتاج تقسيم يدوي`,
+      }));
+    }
+
+    function parseTxt(text) {
+      return text.split(/\r?\n/)
+        .map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#") && !l.startsWith(";"))
+        .map((l) => ({ path: l, title: baseNameOf(l) }));
+    }
+
+    function parsePlaylistText(fmt, text, fileName) {
+      switch (fmt) {
+        case "m3u": case "m3u8": return parseM3U(text);
+        case "pls": return parsePLS(text);
+        case "xspf": return parseXSPF(text);
+        case "wpl": return parseWPL(text);
+        case "asx": case "wax": return parseASX(text);
+        case "cue": return parseCue(text, fileName);
+        default: return parseTxt(text);
+      }
+    }
+
+    function buildFolderIndex(files) {
+      folderIndex = new Map();
+      let n = 0;
+      Array.from(files || []).forEach((f) => {
+        if (!f || typeof f.name !== "string") return;
+        const key = nfcLower(baseNameOf(f.name));
+        if (!folderIndex.has(key)) folderIndex.set(key, []);
+        folderIndex.get(key).push(f);
+        n += 1;
+      });
+      folderCount = n;
+      return n;
+    }
+
+    let currentTrackIndex = -1;
+
+    function resolveTracks() {
+      plTracks.forEach((tr) => {
+        tr.file = null;
+        if (tr.unsupportedReason) {
+          tr.status = "unsupported";
+          tr.note = tr.unsupportedReason;
+          return;
+        }
+        const ext = extOf(baseNameOf(tr.path));
+        if (!AUDIO_EXTS.has(ext)) {
+          tr.status = "unsupported";
+          tr.note = `امتداد غير مدعوم: .${ext || "?"}`;
+          return;
+        }
+        const hits = folderIndex.get(nfcLower(baseNameOf(tr.path))) || [];
+        if (hits.length === 1) {
+          tr.status = "ready";
+          tr.file = hits[0];
+          tr.note = hits[0].webkitRelativePath || hits[0].name;
+        } else if (hits.length > 1) {
+          tr.status = "ambiguous";
+          tr.note = `${hits.length} ملفات بنفس الاسم — اختر مجلداً أدق`;
+        } else {
+          tr.status = "missing";
+          tr.note = folderCount ? "غير موجود في المجلد المختار" : "لم يتم اختيار مجلد للربط";
+        }
+      });
+      renderPlaylist();
+    }
+
+    const PL_LABEL = { ready: "جاهز", missing: "مفقود", ambiguous: "متكرر", unsupported: "غير مدعوم" };
+
+    function plCounts() {
+      const c = { ready: 0, missing: 0, ambiguous: 0, unsupported: 0 };
+      plTracks.forEach((t) => { if (c[t.status] !== undefined) c[t.status] += 1; });
+      return c;
+    }
+
+    function renderPlaylist() {
+      const c = plCounts();
+      plListEl.innerHTML = "";
+      plTracks.forEach((tr, idx) => {
+        const row = document.createElement("div");
+        row.className = `pl-item ${tr.status}`;
+        if (idx === currentTrackIndex) row.classList.add("current");
+        const name = document.createElement("span");
+        name.className = "pl-name";
+        name.textContent = `${idx + 1}. ${tr.title}`;
+        const note = document.createElement("span");
+        note.className = "pl-note";
+        note.textContent = tr.note || "";
+        const badge = document.createElement("span");
+        badge.className = `badge ${tr.status}`;
+        badge.textContent = PL_LABEL[tr.status] || tr.status;
+        row.appendChild(name);
+        row.appendChild(note);
+        row.appendChild(badge);
+        if (tr.status === "ready") name.onclick = () => playTrack(idx);
+        plListEl.appendChild(row);
+      });
+      const total = plTracks.length;
+      plSummaryEl.textContent = total
+        ? `${plName || "قائمة"} — ${total} مسار: جاهز ${c.ready} • مفقود ${c.missing} • متكرر ${c.ambiguous} • غير مدعوم ${c.unsupported} (فهرس المجلد: ${folderCount} ملف)`
+        : "لا توجد قائمة محمّلة.";
+      savePlaylist();
+    }
+
+    function savePlaylist() {
+      try {
+        localStorage.setItem(PL_KEY, JSON.stringify({
+          name: plName,
+          savedAt: new Date().toISOString(),
+          tracks: plTracks.map((t) => ({ path: t.path, title: t.title, unsupported: t.unsupportedReason || null })),
+        }));
+      } catch (e) {
+        console.warn("[RBE] تعذر حفظ القائمة في localStorage", e);
+      }
+    }
+
+    function restorePlaylist() {
+      try {
+        const raw = localStorage.getItem(PL_KEY);
+        if (!raw) return false;
+        const data = JSON.parse(raw);
+        if (!data || !Array.isArray(data.tracks) || !data.tracks.length) return false;
+        plName = data.name || "قائمة محفوظة";
+        plTracks = data.tracks.map((t) => ({
+          id: `t${++plSeq}`,
+          path: cleanPath(t.path || ""),
+          title: t.title || baseNameOf(t.path),
+          unsupportedReason: t.unsupported || null,
+          status: "", note: "", file: null,
+        }));
+        resolveTracks();
+        plSummaryEl.textContent += ` — مسترجعة من localStorage (${data.savedAt || ""}). المتصفح بيحتاج إعادة اختيار المجلد لربط الملفات من جديد.`;
+        return true;
+      } catch (e) {
+        console.warn("[RBE] تعذر استرجاع القائمة", e);
+        return false;
+      }
+    }
+
+    async function loadPlaylistFile(file) {
+      try {
+        const text = await file.text();
+        const fmt = sniffPlaylistFormat(text, file.name);
+        const entries = parsePlaylistText(fmt, text, file.name);
+        plName = file.name;
+        plTracks = entries.map((e) => ({
+          id: `t${++plSeq}`,
+          path: cleanPath(e.path),
+          title: e.title || baseNameOf(e.path),
+          unsupportedReason: e.unsupported || null,
+          status: "", note: "", file: null,
+        }));
+        currentTrackIndex = -1;
+        resolveTracks();
+        if (!plTracks.length) {
+          setStatus(`ملف القائمة ${file.name} (${fmt}) مفيش فيه مسارات.`, { error: true });
+        } else {
+          setStatus(`تم قراءة ${file.name} بصيغة ${fmt.toUpperCase()}: ${plTracks.length} مسار — جاهز ${plCounts().ready}.`);
+        }
+      } catch (err) {
+        showError(`فشل قراءة القائمة ${file.name}`, err);
+      }
+    }
+
+    playlistInput.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      playlistInput.value = "";
+      if (f) await loadPlaylistFile(f);
+    });
+
+    document.getElementById("folderBtn").addEventListener("click", () => folderInput.click());
+    folderInput.addEventListener("change", (e) => {
+      const n = buildFolderIndex(e.target.files);
+      resolveTracks();
+      setStatus(`تم فهرسة ${n} ملف من المجلد — جاهز ${plCounts().ready} من ${plTracks.length}.`);
+      folderInput.value = "";
+    });
+
+    document.getElementById("playlistClearBtn").addEventListener("click", () => {
+      plTracks = [];
+      plName = "";
+      currentTrackIndex = -1;
+      try { localStorage.removeItem(PL_KEY); } catch (e) { /* تجاهل */ }
+      renderPlaylist();
+      setStatus("تم مسح قائمة التشغيل.");
+    });
+
+    document.getElementById("plToQueueBtn").addEventListener("click", () => {
+      const ready = plTracks.filter((t) => t.status === "ready" && t.file).map((t) => t.file);
+      if (!ready.length) {
+        setStatus("مفيش مسارات جاهزة للإضافة — اختار مجلد الصوتيات الأول.", { error: true });
         return;
       }
-      const speeds = selectedSpeeds();
-      if (!speeds.length) {
-        setStatus("حدد سرعة واحدة على الأقل (✓) للتحويل.", { error: true });
+      addFiles(ready);
+      selectTab(tabConvert);
+      setStatus(`تمت إضافة ${ready.length} مسار جاهز من القائمة إلى طابور التحويل.`);
+    });
+
+    panelPlayer.addEventListener("dragover", (e) => e.preventDefault());
+    panelPlayer.addEventListener("drop", async (e) => {
+      e.preventDefault();
+      const files = Array.from(e.dataTransfer?.files || []);
+      if (!files.length) return;
+      const plFile = files.find((f) => ["m3u", "m3u8", "pls", "xspf", "wpl", "asx", "wax", "cue", "txt"].includes(extOf(f.name)));
+      const audio = files.filter((f) => AUDIO_EXTS.has(extOf(f.name)));
+      if (audio.length) { buildFolderIndex(audio); resolveTracks(); }
+      if (plFile) await loadPlaylistFile(plFile);
+      setStatus(`إسقاط: ${files.length} ملف — صوتيات ${audio.length}${plFile ? ` + قائمة ${plFile.name}` : ""}.`);
+    });
+
+    // ----- المشغل + Media Session -----
+    const plPlayer = document.getElementById("plPlayer");
+    const playBtn = document.getElementById("playBtn");
+    const seekBar = document.getElementById("seekBar");
+    const curTimeEl = document.getElementById("curTime");
+    const durTimeEl = document.getElementById("durTime");
+    const volRange = document.getElementById("volRange");
+    const volVal = document.getElementById("volVal");
+    const repeatBtn = document.getElementById("repeatBtn");
+    const shuffleBtn = document.getElementById("shuffleBtn");
+    const muteBtn = document.getElementById("muteBtn");
+    const REPEAT_LABEL = { off: "تكرار: مطفأ", all: "تكرار: الكل", one: "تكرار: مقطع" };
+    let repeatMode = "off";
+    let shuffleOn = false;
+    let lastVolume = 1;
+    let seeking = false;
+
+    function fmtTime(s) {
+      if (!Number.isFinite(s) || s < 0) return "0:00";
+      const m = Math.floor(s / 60);
+      return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+    }
+
+    function readyIndexes() {
+      return plTracks.map((t, i) => (t.status === "ready" ? i : -1)).filter((i) => i >= 0);
+    }
+
+    function setMediaSession(tr) {
+      if (!("mediaSession" in navigator)) return;
+      try {
+        navigator.mediaSession.metadata = new MediaMetadata({
+          title: tr.title,
+          artist: "Resona Batch Engine",
+          album: plName || "قائمة محلية",
+        });
+        navigator.mediaSession.setActionHandler("play", () => plPlayer.play());
+        navigator.mediaSession.setActionHandler("pause", () => plPlayer.pause());
+        navigator.mediaSession.setActionHandler("previoustrack", () => stepTrack(-1));
+        navigator.mediaSession.setActionHandler("nexttrack", () => stepTrack(1));
+        navigator.mediaSession.setActionHandler("seekbackward", () => seekBy(-10));
+        navigator.mediaSession.setActionHandler("seekforward", () => seekBy(10));
+        navigator.mediaSession.setActionHandler("seekto", (d) => {
+          if (d && typeof d.seekTime === "number") plPlayer.currentTime = d.seekTime;
+        });
+      } catch (e) {
+        console.warn("[RBE] mediaSession", e);
+      }
+    }
+
+    function seekBy(delta) {
+      if (!Number.isFinite(plPlayer.duration)) return;
+      plPlayer.currentTime = Math.min(Math.max(0, plPlayer.currentTime + delta), plPlayer.duration);
+    }
+
+    function playTrack(idx) {
+      const tr = plTracks[idx];
+      if (!tr || tr.status !== "ready" || !tr.file) {
+        setStatus("المسار مش جاهز (مفقود/متكرر/غير مدعوم) — اربط مجلد الصوتيات الأول.", { error: true });
+        return;
+      }
+      currentTrackIndex = idx;
+      if (plPlayer.dataset.url) URL.revokeObjectURL(plPlayer.dataset.url);
+      const url = URL.createObjectURL(tr.file);
+      plPlayer.dataset.url = url;
+      plPlayer.src = url;
+      setSpeed(currentSpeed);
+      nowPlayingEl.innerHTML = `${escapeHtml(tr.title)}<div class="sub">${escapeHtml(tr.note || tr.file.name)} — ${speedLabel(currentSpeed)}</div>`;
+      setMediaSession(tr);
+      plPlayer.play()
+        .then(() => setStatus(`تشغيل: ${tr.title} (${speedLabel(currentSpeed)})`))
+        .catch((err) => showError("تعذر بدء التشغيل", err));
+      renderPlaylist();
+    }
+
+    function stepTrack(dir) {
+      const ready = readyIndexes();
+      if (!ready.length) {
+        setStatus("مفيش مسارات جاهزة في القائمة.", { error: true });
+        return;
+      }
+      const pos = ready.indexOf(currentTrackIndex);
+      let next;
+      if (shuffleOn) {
+        next = ready[Math.floor(Math.random() * ready.length)];
+        if (ready.length > 1 && next === currentTrackIndex) next = ready[(ready.indexOf(next) + 1) % ready.length];
+      } else if (pos < 0) {
+        next = dir > 0 ? ready[0] : ready[ready.length - 1];
+      } else {
+        next = ready[(pos + dir + ready.length) % ready.length];
+      }
+      playTrack(next);
+    }
+
+    playBtn.addEventListener("click", () => {
+      if (plPlayer.paused) {
+        if (!plPlayer.src && readyIndexes().length) { playTrack(readyIndexes()[0]); return; }
+        plPlayer.play().catch((err) => showError("تعذر بدء التشغيل", err));
+      } else {
+        plPlayer.pause();
+      }
+    });
+    document.getElementById("prevBtn").addEventListener("click", () => stepTrack(-1));
+    document.getElementById("nextBtn").addEventListener("click", () => stepTrack(1));
+    document.getElementById("rewBtn").addEventListener("click", () => seekBy(-10));
+    document.getElementById("fwdBtn").addEventListener("click", () => seekBy(10));
+    repeatBtn.addEventListener("click", () => {
+      repeatMode = repeatMode === "off" ? "all" : repeatMode === "all" ? "one" : "off";
+      repeatBtn.textContent = REPEAT_LABEL[repeatMode];
+      repeatBtn.classList.toggle("active", repeatMode !== "off");
+      setStatus(`وضع التكرار: ${REPEAT_LABEL[repeatMode].replace("تكرار: ", "")}`);
+    });
+    shuffleBtn.addEventListener("click", () => {
+      shuffleOn = !shuffleOn;
+      shuffleBtn.textContent = shuffleOn ? "عشوائي: مفعّل" : "عشوائي: مطفأ";
+      shuffleBtn.classList.toggle("active", shuffleOn);
+      setStatus(`العشوائي: ${shuffleOn ? "مفعّل" : "مطفأ"}`);
+    });
+    muteBtn.addEventListener("click", () => {
+      plPlayer.muted = !plPlayer.muted;
+      muteBtn.textContent = plPlayer.muted ? "إلغاء الكتم" : "كتم";
+      if (!plPlayer.muted && plPlayer.volume === 0) {
+        plPlayer.volume = lastVolume || 1;
+        volRange.value = String(plPlayer.volume);
+        volVal.textContent = `${Math.round(plPlayer.volume * 100)}%`;
+      }
+    });
+    volRange.addEventListener("input", () => {
+      plPlayer.volume = Number(volRange.value);
+      plPlayer.muted = plPlayer.volume === 0;
+      if (plPlayer.volume > 0) lastVolume = plPlayer.volume;
+      volVal.textContent = `${Math.round(plPlayer.volume * 100)}%`;
+    });
+    seekBar.addEventListener("input", () => {
+      seeking = true;
+      const d = plPlayer.duration;
+      if (Number.isFinite(d)) curTimeEl.textContent = fmtTime((Number(seekBar.value) / 1000) * d);
+    });
+    seekBar.addEventListener("change", () => {
+      const d = plPlayer.duration;
+      if (Number.isFinite(d)) plPlayer.currentTime = (Number(seekBar.value) / 1000) * d;
+      seeking = false;
+    });
+    plPlayer.addEventListener("loadedmetadata", () => {
+      durTimeEl.textContent = fmtTime(plPlayer.duration);
+      setSpeed(currentSpeed);
+    });
+    plPlayer.addEventListener("timeupdate", () => {
+      const d = plPlayer.duration;
+      if (!seeking && Number.isFinite(d) && d > 0) {
+        seekBar.value = String(Math.round((plPlayer.currentTime / d) * 1000));
+        curTimeEl.textContent = fmtTime(plPlayer.currentTime);
+      }
+      if ("mediaSession" in navigator && navigator.mediaSession.setPositionState && Number.isFinite(d) && d > 0) {
+        try {
+          navigator.mediaSession.setPositionState({ duration: d, position: Math.min(plPlayer.currentTime, d), playbackRate: currentSpeed });
+        } catch (e) { /* بعض المتصفحات بترفض القيم المؤقتة */ }
+      }
+    });
+    plPlayer.addEventListener("play", () => { playBtn.textContent = "⏸ إيقاف"; });
+    plPlayer.addEventListener("pause", () => { playBtn.textContent = "▶ تشغيل"; });
+    plPlayer.addEventListener("ended", () => {
+      if (repeatMode === "one") { plPlayer.currentTime = 0; plPlayer.play(); return; }
+      if (repeatMode === "all" || shuffleOn) { stepTrack(1); return; }
+      const ready = readyIndexes();
+      const pos = ready.indexOf(currentTrackIndex);
+      if (pos >= 0 && pos < ready.length - 1) stepTrack(1);
+      else playBtn.textContent = "▶ تشغيل";
+    });
+
+    document.addEventListener("keydown", (e) => {
+      if (panelPlayer.hidden) return;
+      const tag = (e.target.tagName || "").toLowerCase();
+      if (tag === "input" || tag === "select" || tag === "textarea") return;
+      if (e.code === "Space") {
+        e.preventDefault();
+        if (plPlayer.paused) plPlayer.play().catch(() => {}); else plPlayer.pause();
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault(); seekBy(5);
+      } else if (e.key === "ArrowLeft") {
+        e.preventDefault(); seekBy(-5);
+      } else if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        volRange.value = String(Math.min(1, Math.max(0, plPlayer.volume + (e.key === "ArrowUp" ? 0.05 : -0.05))));
+        volRange.dispatchEvent(new Event("input"));
+      }
+    });
+
+    // ----- §3: اختبار وتنظيف السماعة -----
+    function createSpeakerCleaner() {
+      let ctx = null;
+      let osc = null;
+      let timer = null;
+
+      function stop() {
+        if (timer) { clearTimeout(timer); timer = null; }
+        if (osc) { try { osc.stop(); osc.disconnect(); } catch (e) { /* تم الإيقاف */ } osc = null; }
+        if (ctx) { try { ctx.close(); } catch (e) { /* مغلق */ } ctx = null; }
+      }
+
+      function start({ mode = "sweep", durationSec = 15, volume = 0.25, onDone = () => {} } = {}) {
+        stop();
+        ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const gain = ctx.createGain();
+        gain.gain.value = Math.min(Math.max(volume, 0.02), 0.6); // حد أمان مبدئي
+        gain.connect(ctx.destination);
+
+        osc = ctx.createOscillator();
+        osc.type = mode === "pulse" ? "square" : "sine";
+
+        const now = ctx.currentTime;
+        if (mode === "low") {
+          osc.frequency.setValueAtTime(165, now);
+        } else if (mode === "pulse") {
+          osc.frequency.setValueAtTime(220, now);
+        } else {
+          osc.frequency.setValueAtTime(140, now);
+          osc.frequency.linearRampToValueAtTime(800, now + durationSec / 2);
+          osc.frequency.linearRampToValueAtTime(140, now + durationSec);
+        }
+
+        osc.connect(gain);
+        osc.start();
+        timer = setTimeout(() => { stop(); onDone(); }, durationSec * 1000);
+      }
+
+      return { start, stop };
+    }
+
+    const speaker = createSpeakerCleaner();
+    const speakerStatusEl = document.getElementById("speakerStatus");
+    const speakerVol = document.getElementById("speakerVolume");
+    document.getElementById("speakerVolVal").textContent = Number(speakerVol.value).toFixed(2);
+    speakerVol.addEventListener("input", () => {
+      document.getElementById("speakerVolVal").textContent = Number(speakerVol.value).toFixed(2);
+    });
+    document.getElementById("speakerStartBtn").addEventListener("click", () => {
+      const mode = document.getElementById("speakerMode").value;
+      const durationSec = Number(document.getElementById("speakerDuration").value);
+      const volume = Number(speakerVol.value);
+      try {
+        speaker.start({
+          mode, durationSec, volume,
+          onDone: () => { speakerStatusEl.textContent = `انتهى الاختبار (${durationSec} ثانية، ${mode}).`; },
+        });
+        speakerStatusEl.textContent = `شغّال: ${mode} — ${durationSec} ثانية عند ${volume.toFixed(2)}. اضغط STOP للإيقاف الفوري.`;
+        setStatus(`اختبار السماعة شغّال (${durationSec} ثانية) — ابدأ بصوت منخفض.`);
+      } catch (err) {
+        showError("فشل تشغيل اختبار السماعة", err);
+      }
+    });
+    document.getElementById("speakerStopBtn").addEventListener("click", () => {
+      speaker.stop();
+      speakerStatusEl.textContent = "متوقف (STOP).";
+      setStatus("تم إيقاف اختبار السماعة فوراً.");
+    });
+
+    /* ===================== v0.7: تنفيذ الدفعة ===================== */
+    let cancelRequested = false;
+    let lastRunFailures = [];
+    let lastSpaceWarning = null;
+
+    const cancelBtn = document.getElementById("cancelBtn");
+    const retryBtn = document.getElementById("retryBtn");
+    const zipBtn = document.getElementById("zipBtn");
+    const summaryPanel = document.getElementById("summaryPanel");
+    const summaryBody = document.getElementById("summaryBody");
+    const settingsImportInput = document.getElementById("settingsImportInput");
+
+    function planJobs(speeds) {
+      const jobs = [];
+      queue.forEach((entry) => {
+        entrySpeeds(entry, speeds).forEach((s) => {
+          jobs.push({ entryId: entry.id, entry, speedVal: s.val, speedLabel: s.label, suffix: s.suffix || speedLabel(s.val), perFile: Boolean(s.perFile) });
+        });
+      });
+      return jobs;
+    }
+
+    function planFailures() {
+      const jobs = [];
+      lastRunFailures.forEach((f) => {
+        const entry = queue.find((q) => q.id === f.entryId);
+        if (entry) jobs.push({ entryId: entry.id, entry, speedVal: f.speedVal, speedLabel: f.speedLabel, suffix: f.suffix || speedLabel(f.speedVal), perFile: Boolean(f.perFile) });
+      });
+      return jobs;
+    }
+
+    function showSummary(info = {}) {
+      const countBy = (test) => lastRunRows.filter((r) => test(String(r.status || ""))).length;
+      const okN = countBy((s) => s === "ok");
+      const failN = countBy((s) => s.startsWith("failed"));
+      const cancelN = countBy((s) => s === "cancelled");
+      const skipN = countBy((s) => s.startsWith("skipped"));
+      const missN = countBy((s) => s === "missing");
+      const unsupN = countBy((s) => s === "unsupported");
+      const ambN = countBy((s) => s === "ambiguous");
+      const parts = [];
+      if (info.refused) parts.push(`<div class="warn">${escapeHtml(info.refused)}</div>`);
+      parts.push(
+        `<div>النواتج الناجحة: <strong>${okN}</strong> • فشل: <strong>${failN}</strong> • ملغى: <strong>${cancelN}</strong> • متوقف (skipped): <strong>${skipN}</strong>` +
+        (missN ? ` • مفقود: <strong>${missN}</strong>` : "") +
+        (unsupN ? ` • غير مدعوم: <strong>${unsupN}</strong>` : "") +
+        (ambN ? ` • متكرر: <strong>${ambN}</strong>` : "") +
+        `</div>`
+      );
+      if (info.counts) {
+        parts.push(`<div>مهام هذه الدفعة: ${info.totalJobs} — ok ${info.counts.ok} / failed ${info.counts.failed} / cancelled ${info.counts.cancelled} / skipped ${info.counts.skipped}</div>`);
+      }
+      if (lastSpaceWarning) {
+        parts.push(`<div class="warn">تحذير المساحة (باقي ظاهر في الملخص): ${escapeHtml(lastSpaceWarning)}</div>`);
+      } else {
+        parts.push(`<div class="hint">فحص المساحة قبل البدء: نجح — المساحة كافية.</div>`);
+      }
+      if (lastRunFailures.length) {
+        parts.push(`<div class="hint">${lastRunFailures.length} مهمة فاشلة — استخدم «إعادة الفاشلين فقط».</div>`);
+      }
+      summaryBody.innerHTML = parts.join("");
+      summaryPanel.hidden = false;
+    }
+
+    async function runBatch(jobs, { retry = false } = {}) {
+      if (running) return;
+      if (!jobs.length) {
+        setStatus(retry ? "مفيش مهام فاشلة لإعادة تشغيلها." : "مفيش مهام للتحويل — أضف ملفات وحدد سرعة.", { error: true });
         return;
       }
 
-      const { total } = totalEstimateBytes(speeds);
-      const required = total * SPACE_MARGIN;
+      // رفض صريح لنقص المساحة قبل أي تحويل
+      let needed = 0;
+      jobs.forEach((j) => { needed += estimateBytes(j.entry, j.speedVal) || 0; });
+      needed *= SPACE_MARGIN;
       const space = await readFreeBytes();
+      lastSpaceWarning = null;
       if (space.available === null) {
+        lastSpaceWarning = `فحص المساحة غير متاح: ${space.note}`;
         setStatus(`تنبيه: ${space.note} — هيكمل التحويل بدون فحص مساحة.`, { error: true });
         console.warn("[RBE] space check skipped:", space.note);
-      } else if (space.available < required) {
-        setStatus(
-          `مفيش مساحة كافية للتحويل: المساحة المتاحة ${formatSize(space.available)}، المطلوب ${formatSize(required)} ` +
-          `(تقدير الناتج × 1.2)، الناقص ${formatSize(required - space.available)}.`,
-          { error: true }
-        );
+      } else if (space.available < needed) {
+        const msg =
+          `مفيش مساحة كافية للتحويل: المساحة المتاحة ${formatSize(space.available)}، المطلوب ${formatSize(needed)} ` +
+          `(تقدير الناتج × 1.2)، الناقص ${formatSize(needed - space.available)}. فرّغ مساحة الأول.`;
+        lastSpaceWarning = msg;
+        setStatus(msg, { error: true });
+        showSummary({ refused: msg });
         return;
       }
 
       running = true;
+      cancelRequested = false;
       convertBtn.disabled = true;
       clearQueueBtn.disabled = true;
+      cancelBtn.style.display = "inline-block";
+      retryBtn.style.display = "none";
       errorBox.hidden = true;
       errorText.textContent = "";
-      outputs.innerHTML = "";
-      downloadAllBtn.style.display = "none";
-      csvBtn.style.display = "none";
-      exportedFiles = [];
-      lastRunRows = [];
+      if (!retry) {
+        outputs.innerHTML = "";
+        exportedFiles = [];
+        lastRunRows = [];
+        lastRunFailures = [];
+        downloadAllBtn.style.display = "none";
+        zipBtn.style.display = "none";
+        csvBtn.style.display = "none";
+      }
       queue.forEach((entry) => setEntryStatus(entry.id, "", "في الانتظار"));
       renderQueue();
 
-      const totalJobs = queue.length * speeds.length;
+      const counts = { ok: 0, failed: 0, cancelled: 0, skipped: 0 };
+      const byEntry = new Map();
+      jobs.forEach((j) => {
+        if (!byEntry.has(j.entryId)) byEntry.set(j.entryId, { entry: j.entry, list: [] });
+        byEntry.get(j.entryId).list.push(j);
+      });
+      const groups = Array.from(byEntry.values());
+      const totalJobs = jobs.length;
       let jobIndex = 0;
-      let failures = 0;
-      let stoppedForSpace = false;
+      let wasCancelled = false;
 
       try {
         const ffmpeg = await ensureFFmpeg();
 
-        for (let qi = 0; qi < queue.length; qi++) {
-          const entry = queue[qi];
+        for (let gi = 0; gi < groups.length; gi++) {
+          const group = groups[gi];
+          const entry = group.entry;
 
-          // إعادة فحص المساحة قبل كل ملف: المطلوب لبقية القائمة فقط
-          const rest = queue.slice(qi);
-          let restNeeded = 0;
-          rest.forEach((e) => {
-            speeds.forEach((s) => {
-              const est = estimateBytes(e, s.val);
-              if (est !== null) restNeeded += est;
+          if (cancelRequested) {
+            wasCancelled = true;
+            group.list.forEach((j) => {
+              counts.cancelled += 1;
+              lastRunRows.push({ inputName: entry.file.name, name: "-", speedLabel: j.speedLabel, size: "", duration: null, status: "cancelled" });
             });
-          });
+            setEntryStatus(entry.id, "failed", "ملغى");
+            continue;
+          }
+
+          let restNeeded = 0;
+          groups.slice(gi).forEach((g) => g.list.forEach((j) => { restNeeded += estimateBytes(j.entry, j.speedVal) || 0; }));
           const check = await readFreeBytes();
           if (check.available !== null && check.available < restNeeded * SPACE_MARGIN) {
             const msg =
               `مفيش مساحة كافية لتكملة القائمة: المساحة المتاحة ${formatSize(check.available)}، المطلوب ${formatSize(restNeeded * SPACE_MARGIN)} ` +
               `(تقدير الباقي × 1.2)، الناقص ${formatSize(restNeeded * SPACE_MARGIN - check.available)}. التحويل اتوقف قبل ${entry.file.name}.`;
+            lastSpaceWarning = msg;
             setStatus(msg, { error: true });
             console.warn("[RBE] space check stopped the queue:", msg);
-            stoppedForSpace = true;
+            for (let k = gi; k < groups.length; k++) {
+              counts.skipped += groups[k].list.length;
+              lastRunRows.push({ inputName: groups[k].entry.file.name, name: "-", speedLabel: "-", size: "", duration: null, status: "skipped" });
+              setEntryStatus(groups[k].entry.id, "failed", "متوقف لنقص المساحة");
+            }
             break;
           }
 
@@ -878,73 +1920,318 @@
             const inputBytes = new Uint8Array(await entry.file.arrayBuffer());
             await ffmpeg.writeFile(inName, inputBytes);
 
-            for (const p of speeds) {
+            for (const job of group.list) {
+              if (cancelRequested) {
+                wasCancelled = true;
+                counts.cancelled += 1;
+                lastRunRows.push({ inputName: entry.file.name, name: "-", speedLabel: job.speedLabel, size: "", duration: null, status: "cancelled" });
+                continue;
+              }
               jobIndex += 1;
-              setStatus(
-                `جاري التحويل ${jobIndex} من ${totalJobs} — ${entry.file.name} (${p.label})`,
-                { loading: true }
-              );
-              const outName = `${baseName}_${p.suffix}.mp3`;
-              const af = buildAtempoChain(p.val);
+              setStatus(`جاري التحويل ${jobIndex} من ${totalJobs} — ${entry.file.name} (${job.speedLabel})${retry ? " [إعادة الفاشلين]" : ""}`, { loading: true });
+              const outName = `${baseName}_${job.suffix}.mp3`;
+              const af = buildAtempoChain(job.speedVal);
               const args = ["-i", inName, "-vn"];
               if (af) args.push("-af", af);
               args.push("-c:a", "libmp3lame", "-q:a", "4", outName);
 
-              await ffmpeg.exec(args);
-              const data = await ffmpeg.readFile(outName);
-              const blob = new Blob([data.buffer], { type: "audio/mpeg" });
-              const outDuration = await probeBlobDuration(blob);
-              addOutputRow(URL.createObjectURL(blob), outName, blob.size, {
-                inputName: entry.file.name,
-                speedLabel: p.label,
-                duration: outDuration,
-                status: "ok",
-              });
-              await ffmpeg.deleteFile(outName);
-              fileOk += 1;
+              try {
+                await ffmpeg.exec(args);
+                const data = await ffmpeg.readFile(outName);
+                const blob = new Blob([data.buffer], { type: "audio/mpeg" });
+                const outDuration = await probeBlobDuration(blob);
+                addOutputRow(URL.createObjectURL(blob), outName, blob.size, {
+                  inputName: entry.file.name,
+                  speedLabel: job.speedLabel,
+                  duration: outDuration,
+                  status: "ok",
+                  note: job.perFile ? "per-file" : "",
+                  blob,
+                });
+                counts.ok += 1;
+                fileOk += 1;
+                try { await ffmpeg.deleteFile(outName); } catch (e) { /* الملف اتشال */ }
+              } catch (err) {
+                if (cancelRequested) {
+                  wasCancelled = true;
+                  counts.cancelled += 1;
+                  lastRunRows.push({ inputName: entry.file.name, name: "-", speedLabel: job.speedLabel, size: "", duration: null, status: "cancelled" });
+                } else {
+                  counts.failed += 1;
+                  lastRunFailures.push({ entryId: entry.id, speedVal: job.speedVal, speedLabel: job.speedLabel, suffix: job.suffix, perFile: job.perFile });
+                  lastRunRows.push({ inputName: entry.file.name, name: "-", speedLabel: job.speedLabel, size: "", duration: null, status: `failed: ${(err && err.message) || err}`, note: job.perFile ? "per-file" : "" });
+                  showError(`فشل تحويل ${entry.file.name} (${job.speedLabel})`, err);
+                }
+              }
             }
 
-            setEntryStatus(entry.id, "done", `تم (${fileOk} ملف)`);
+            if (!cancelRequested) {
+              setEntryStatus(entry.id, fileOk ? "done" : "failed", fileOk ? `تم (${fileOk} ملف)` : "فشل");
+            }
           } catch (err) {
-            failures += 1;
-            setEntryStatus(entry.id, "failed", "فشل");
-            lastRunRows.push({
-              inputName: entry.file.name,
-              name: "-",
-              speedLabel: "-",
-              size: "",
-              duration: null,
-              status: `failed: ${(err && err.message) || err}`,
-            });
-            showError(`فشل تحويل ${entry.file.name}`, err);
-            console.error(`[RBE ${BUILD}] per-file failure`, entry.file.name, err);
+            if (!cancelRequested) {
+              counts.failed += 1;
+              lastRunFailures.push({ entryId: entry.id, speedVal: group.list[0].speedVal, speedLabel: group.list[0].speedLabel, suffix: group.list[0].suffix, perFile: group.list[0].perFile });
+              lastRunRows.push({ inputName: entry.file.name, name: "-", speedLabel: group.list[0].speedLabel, size: "", duration: null, status: `failed: ${(err && err.message) || err}`, note: group.list[0].perFile ? "per-file" : "" });
+              setEntryStatus(entry.id, "failed", "فشل");
+              showError(`فشل تحويل ${entry.file.name}`, err);
+            }
           } finally {
             try { await ffmpeg.deleteFile(inName); } catch (e) { /* الملف ممكن يكون ما اتكتبش */ }
           }
         }
-
+      } catch (err) {
+        showError(retry ? "فشل إعادة تشغيل الفاشلين" : "فشل التحويل", err);
+      } finally {
+        running = false;
+        const cancelled = wasCancelled || cancelRequested;
+        cancelRequested = false;
+        convertBtn.disabled = false;
+        clearQueueBtn.disabled = false;
+        cancelBtn.style.display = "none";
         if (exportedFiles.length) {
           downloadAllBtn.style.display = "inline-block";
           csvBtn.style.display = "inline-block";
+          zipBtn.style.display = "inline-block";
         }
-        if (stoppedForSpace) {
-          statusBox.classList.add("error");
-        } else {
-          setStatus(
-            failures
-              ? `تم تحويل ${exportedFiles.length} ملف من ${totalJobs} مهمة — فشل ${failures} ملف من ${queue.length}.`
-              : `تم تحويل ${exportedFiles.length} ملف بنجاح من ${queue.length} ملف (${totalJobs} مهمة).`
-          );
-          if (failures) statusBox.classList.add("error");
-        }
-      } catch (err) {
-        showError("فشل التحويل", err);
-      } finally {
-        running = false;
-        convertBtn.disabled = false;
-        clearQueueBtn.disabled = false;
+        retryBtn.style.display = lastRunFailures.length ? "inline-block" : "none";
         renderQueue();
         renderEstimate();
+        showSummary({ counts, totalJobs });
+        const parts = [
+          cancelled ? "الدفعة اتلغت" : "انتهت الدفعة",
+          `ok ${counts.ok}`,
+          `failed ${counts.failed}`,
+          `cancelled ${counts.cancelled}`,
+          `skipped ${counts.skipped}`,
+        ];
+        const msg = parts.join(" • ") + (lastSpaceWarning ? ` — تحذير مساحة: ${lastSpaceWarning}` : "");
+        setStatus(msg, { error: Boolean(counts.failed || counts.cancelled || lastSpaceWarning) });
+      }
+    }
+
+    convertBtn.addEventListener("click", () => {
+      if (running) return;
+      if (!queue.length) {
+        setStatus("أضف ملفاً واحداً على الأقل (اختيار ملفات أو سحبها) قبل التحويل.", { error: true });
+        return;
+      }
+      const speeds = selectedSpeeds();
+      const allOverride = queue.every((e) => e.speedOverride);
+      if (!speeds.length && !allOverride) {
+        setStatus("حدد سرعة واحدة على الأقل (✓) أو اكتب سرعة لكل ملف قبل التحويل.", { error: true });
+        return;
+      }
+      const jobs = planJobs(speeds);
+      if (!jobs.length) {
+        setStatus("مفيش مهام للتحويل.", { error: true });
+        return;
+      }
+      runBatch(jobs, {});
+    });
+
+    cancelBtn.addEventListener("click", () => {
+      if (!running) return;
+      cancelRequested = true;
+      setStatus("جاري إيقاف الدفعة... هيتوقف فوراً وما فيش ملف ناتج ناقص هيتسجل.", { loading: true });
+      try {
+        if (ffmpegInstance) {
+          ffmpegInstance.terminate();
+          ffmpegInstance = null;
+        }
+      } catch (e) {
+        console.warn("[RBE] terminate", e);
+      }
+    });
+
+    retryBtn.addEventListener("click", () => {
+      if (running) return;
+      const jobs = planFailures();
+      if (!jobs.length) {
+        setStatus("مفيش مهام فاشلة معروفة لإعادة تشغيلها.", { error: true });
+        return;
+      }
+      runBatch(jobs, { retry: true });
+    });
+
+    /* ----- ZIP (طريقة store بدون ضغط: النواتج MP3 مضغوطة أصلاً) ----- */
+    const CRC_TABLE = (() => {
+      const t = new Uint32Array(256);
+      for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        t[i] = c >>> 0;
+      }
+      return t;
+    })();
+
+    function crc32(u8) {
+      let c = 0xFFFFFFFF;
+      for (let i = 0; i < u8.length; i++) c = CRC_TABLE[(c ^ u8[i]) & 0xFF] ^ (c >>> 8);
+      return (c ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    function dosStamp(d) {
+      return {
+        time: ((d.getHours() & 31) << 11) | ((d.getMinutes() & 63) << 5) | (Math.floor(d.getSeconds() / 2) & 31),
+        date: (((d.getFullYear() - 1980) & 127) << 9) | (((d.getMonth() + 1) & 15) << 5) | (d.getDate() & 31),
+      };
+    }
+
+    function buildZip(entries) {
+      const enc = new TextEncoder();
+      const chunks = [];
+      const central = [];
+      const { time, date } = dosStamp(new Date());
+      let offset = 0;
+
+      entries.forEach((entry) => {
+        const nameBytes = enc.encode(entry.name);
+        const crc = crc32(entry.data);
+        const local = new Uint8Array(30 + nameBytes.length);
+        const lv = new DataView(local.buffer);
+        lv.setUint32(0, 0x04034b50, true);
+        lv.setUint16(4, 20, true);
+        lv.setUint16(6, 0x0800, true);
+        lv.setUint16(8, 0, true);
+        lv.setUint16(10, time, true);
+        lv.setUint16(12, date, true);
+        lv.setUint32(14, crc, true);
+        lv.setUint32(18, entry.data.length, true);
+        lv.setUint32(22, entry.data.length, true);
+        lv.setUint16(26, nameBytes.length, true);
+        lv.setUint16(28, 0, true);
+        local.set(nameBytes, 30);
+        chunks.push(local, entry.data);
+
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cv = new DataView(cd.buffer);
+        cv.setUint32(0, 0x02014b50, true);
+        cv.setUint16(4, 20, true);
+        cv.setUint16(6, 20, true);
+        cv.setUint16(8, 0x0800, true);
+        cv.setUint16(10, 0, true);
+        cv.setUint16(12, time, true);
+        cv.setUint16(14, date, true);
+        cv.setUint32(16, crc, true);
+        cv.setUint32(20, entry.data.length, true);
+        cv.setUint32(24, entry.data.length, true);
+        cv.setUint16(28, nameBytes.length, true);
+        cv.setUint16(30, 0, true);
+        cv.setUint16(32, 0, true);
+        cv.setUint16(34, 0, true);
+        cv.setUint16(36, 0, true);
+        cv.setUint32(38, 0, true);
+        cv.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+        central.push(cd);
+        offset += local.length + entry.data.length;
+      });
+
+      const cdStart = offset;
+      let cdSize = 0;
+      central.forEach((c) => { chunks.push(c); cdSize += c.length; });
+      const end = new Uint8Array(22);
+      const ev = new DataView(end.buffer);
+      ev.setUint32(0, 0x06054b50, true);
+      ev.setUint16(8, entries.length, true);
+      ev.setUint16(10, entries.length, true);
+      ev.setUint32(12, cdSize, true);
+      ev.setUint32(16, cdStart, true);
+      chunks.push(end);
+      return new Blob(chunks, { type: "application/zip" });
+    }
+
+    zipBtn.addEventListener("click", async () => {
+      const rows = exportedFiles.filter((f) => f.blob);
+      if (!rows.length) {
+        setStatus("مفيش نواتج للضغط — حوّل الأول.", { error: true });
+        return;
+      }
+      try {
+        setStatus(`جاري تجهيز ZIP فيه ${rows.length} ملف...`, { loading: true });
+        const entries = [];
+        for (const f of rows) {
+          entries.push({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) });
+        }
+        const zipBlob = buildZip(entries);
+        const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+        triggerDownload(URL.createObjectURL(zipBlob), `resona-outputs-${stamp}.zip`);
+        setStatus(`تم تجهيز ZIP: ${rows.length} ملف، ${formatSize(zipBlob.size)}.`);
+      } catch (err) {
+        showError("فشل تجهيز ZIP", err);
+      }
+    });
+
+    /* ----- إعدادات JSON ----- */
+    function collectSettings() {
+      const checked = Array.from(speedGrid.querySelectorAll("input[type='checkbox']:checked")).map((c) => c.value);
+      const perFile = {};
+      queue.forEach((e) => { if (e.speedOverride) perFile[e.file.name] = e.speedOverride.val; });
+      return {
+        app: "resona-batch-engine",
+        version: "0.7.0",
+        build: BUILD,
+        savedAt: new Date().toISOString(),
+        speeds: checked,
+        sliderSpeed: currentSpeed,
+        manualSpeed: speedManual.value.trim(),
+        perFile,
+        speaker: {
+          mode: document.getElementById("speakerMode").value,
+          durationSec: Number(document.getElementById("speakerDuration").value),
+          volume: Number(speakerVol.value),
+        },
+      };
+    }
+
+    document.getElementById("settingsExportBtn").addEventListener("click", () => {
+      const blob = new Blob([JSON.stringify(collectSettings(), null, 2)], { type: "application/json" });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      triggerDownload(URL.createObjectURL(blob), `resona-settings-${stamp}.json`);
+      setStatus("تم تجهيز ملف الإعدادات JSON.");
+    });
+
+    document.getElementById("settingsImportBtn").addEventListener("click", () => settingsImportInput.click());
+    settingsImportInput.addEventListener("change", async (e) => {
+      const f = e.target.files && e.target.files[0];
+      settingsImportInput.value = "";
+      if (!f) return;
+      try {
+        const data = JSON.parse(await f.text());
+        if (!data || data.app !== "resona-batch-engine") {
+          throw new Error("الملف مش إعدادات RBE (المفتاح app مش مطابق).");
+        }
+        const wanted = Array.isArray(data.speeds) ? data.speeds : [];
+        speedGrid.querySelectorAll("input[type='checkbox']").forEach((cb) => {
+          cb.checked = wanted.includes(cb.value);
+        });
+        if (typeof data.manualSpeed === "string" && data.manualSpeed.trim()) {
+          speedManual.value = data.manualSpeed.trim();
+          applyManualSpeed({ silent: true });
+        } else if (typeof data.sliderSpeed === "number" && data.sliderSpeed > 0) {
+          sliderTouched = true;
+          setSpeed(data.sliderSpeed);
+        }
+        if (data.perFile && typeof data.perFile === "object") {
+          queue.forEach((entry) => {
+            const v = data.perFile[entry.file.name];
+            if (typeof v === "number" && v > 0) entry.speedOverride = { val: v, label: speedLabel(v) };
+          });
+        }
+        if (data.speaker) {
+          if (data.speaker.mode) document.getElementById("speakerMode").value = data.speaker.mode;
+          if (data.speaker.durationSec) document.getElementById("speakerDuration").value = String(data.speaker.durationSec);
+          if (typeof data.speaker.volume === "number") {
+            speakerVol.value = String(Math.min(0.6, Math.max(0.02, data.speaker.volume)));
+            document.getElementById("speakerVolVal").textContent = Number(speakerVol.value).toFixed(2);
+          }
+        }
+        renderQueue();
+        renderEstimate();
+        setStatus(`تم استيراد الإعدادات من ${f.name} (بناء ${data.build || "غير معروف"}).`);
+      } catch (err) {
+        showError("فشل استيراد الإعدادات", err);
       }
     });
 
@@ -954,8 +2241,40 @@
       });
     });
 
+    /* ----- التشغيل الأولي ----- */
+    restorePlaylist();
     renderQueue();
     renderEstimate();
+
+    // مقبض تشخيصي للاختبار الآلي (مش مستخدم في الواجهة)
+    window.__rbe = {
+      build: BUILD,
+      parseSpeedInput,
+      speedLabel,
+      buildZip,
+      sniffPlaylistFormat,
+      parsePlaylistText,
+      planJobs,
+      tracks: () => plTracks.map((t) => ({ title: t.title, path: t.path, status: t.status, note: t.note })),
+      queueInfo: () => queue.map((q) => ({ id: q.id, name: q.file.name, override: q.speedOverride ? q.speedOverride.val : null })),
+      rows: () => lastRunRows,
+      outputs: () => exportedFiles.map((f) => ({ name: f.name, size: f.size, duration: f.duration, status: f.status })),
+      spaceWarning: () => lastSpaceWarning,
+      csv: () => buildCsv(),
+      zipB64: async () => {
+        const entries = [];
+        for (const f of exportedFiles) {
+          if (f.blob) entries.push({ name: f.name, data: new Uint8Array(await f.blob.arrayBuffer()) });
+        }
+        const blob = buildZip(entries);
+        const buf = new Uint8Array(await blob.arrayBuffer());
+        let s = "";
+        for (let i = 0; i < buf.length; i++) s += String.fromCharCode(buf[i]);
+        return { count: entries.length, bytes: buf.length, b64: btoa(s) };
+      },
+      state: () => ({ running, currentSpeed, sliderTouched, manualSpeedWarning, repeatMode, shuffleOn, hasFFmpeg: Boolean(ffmpegInstance) }),
+    };
+    console.info(`[RBE ${BUILD}] v0.7: تبويبات + مشغل + قوائم تشغيل + سرعة يدوية/لكل ملف + ZIP + إيقاف/إعادة + إعدادات JSON`);
   </script>
 </body>
 </html>
