@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resona Batch Engine v0.7.2 — معاينة وتحويل محلي</title>
+  <title>Resona Batch Engine v0.7.3 — معاينة وتحويل محلي</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; }
@@ -84,6 +84,25 @@
       font-size: 0.84rem;
     }
     .q-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 110px; min-width: 0; }
+    /* v0.7.3: صف رفيع — التفاصيل والمشغل جوه لوحة الملف اللي بتتفتح */
+    .q-item { padding: 6px 8px; cursor: pointer; }
+    .q-item.open { border-color: #3b82f6; }
+    .q-exp {
+      flex: 0 0 auto; width: 22px; height: 22px; padding: 0; font-size: 0.7rem;
+      background: transparent; border-color: transparent; color: #94a3b8;
+    }
+    .q-exp:hover { background: #1e293b; border-color: #475569; color: #f8fafc; }
+    .q-name { flex: 1 1 90px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-size { flex: 0 0 auto; color: #94a3b8; font-size: 0.72rem; font-family: ui-monospace, monospace; }
+    .q-item .q-status { max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .q-panel {
+      flex: 1 1 100%; display: flex; flex-direction: column; gap: 8px;
+      padding-top: 8px; margin-top: 2px; border-top: 1px solid #1e293b; cursor: default;
+    }
+    .q-panel[hidden] { display: none; }
+    .q-panel-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.78rem; color: #cbd5e1; }
+    .q-panel .q-note { color: #94a3b8; font-size: 0.74rem; line-height: 1.5; overflow-wrap: anywhere; }
+    .q-panel .q-audio { flex: 0 0 auto; width: 100%; height: 34px; margin-top: 0; }
     .q-name { overflow-wrap: anywhere; }
     .q-meta { color: #94a3b8; font-size: 0.74rem; }
     .q-status {
@@ -256,8 +275,11 @@
     @supports not (color-scheme: dark) {
       .q-audio { filter: invert(1) hue-rotate(180deg); }
     }
-    .panel table { table-layout: fixed; }
-    .panel td, .panel th { overflow-wrap: anywhere; }
+    .q-play { flex: 0 0 auto; width: 26px; height: 26px; padding: 0; font-size: 0.7rem; line-height: 1; border-radius: 50%; }
+    .q-play.on { background: #1d4ed8; border-color: #60a5fa; }
+    .panel table { table-layout: fixed; width: 100%; }
+    .panel td, .panel th { overflow-wrap: anywhere; word-break: break-word; }
+    .panel td.num { white-space: normal; }
     @media (max-width: 430px) {
       .card { padding: 14px; }
       .player-grid { grid-template-columns: repeat(3, 1fr); }
@@ -271,7 +293,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>Resona Batch Engine (RBE) — v0.7.2</h1>
+    <h1>Resona Batch Engine (RBE) — v0.7.3</h1>
     <p class="build" id="buildLine">بناء الصفحة: ...</p>
 
     <div class="tabs" role="tablist" aria-label="أقسام التطبيق">
@@ -451,7 +473,7 @@
   </div>
 
   <script type="module">
-    const BUILD = "0.7.2-20261227T2219Z";
+    const BUILD = "0.7.3-20261228T0115Z";
     const MAX_FILE_MB = 100;
     // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
     // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
@@ -687,16 +709,17 @@
       }
     }
 
-    function speedWrapFor(entry) {
-      const wrap = document.createElement("div");
-      wrap.className = "q-speed";
+    function speedControl(entry) {
+      const wrap = document.createElement("span");
+      wrap.className = "field";
       const input = document.createElement("input");
       input.type = "text";
-      input.placeholder = "سرعة الملف";
+      input.className = "speed-input";
+      input.placeholder = "1.5 أو 1/2";
       input.value = entry.speedOverride ? speedLabel(entry.speedOverride.val) : "";
       input.title = "سرعة مخصصة لهذا الملف فقط — اتركها فارغة لاستخدام سرعات الدفعة";
       input.disabled = running;
-      input.addEventListener("change", () => {
+      const apply = () => {
         const raw = input.value.trim();
         if (!raw) {
           entry.speedOverride = null;
@@ -718,11 +741,16 @@
         else setStatus(`${entry.file.name}: سرعة مخصصة ${speedLabel(res.speed)}.`);
         renderQueue();
         renderEstimate();
+      };
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); apply(); }
       });
+      input.addEventListener("change", apply);
       wrap.appendChild(input);
       if (entry.speedOverride) {
         const tag = document.createElement("span");
         tag.className = "tag";
+        tag.style.cssText = "font-size:0.7rem;color:#7dd3fc;font-family:ui-monospace,monospace";
         tag.textContent = speedLabel(entry.speedOverride.val);
         wrap.appendChild(tag);
       }
@@ -737,30 +765,67 @@
       return speeds;
     }
 
+    let openRowId = null;
+
+    function toggleRow(id) {
+      openRowId = openRowId === id ? null : id;
+      queue.forEach((entry) => { entry.expanded = entry.id === openRowId; });
+      renderQueue();
+    }
+
+    function updateRowPlay(entry) {
+      const btn = queueList.querySelector(`.q-item[data-id="${entry.id}"] .q-play`);
+      if (!btn) return;
+      const playing = Boolean(entry.preview && !entry.preview.audio.paused);
+      btn.textContent = playing ? "⏸" : "▶";
+      btn.classList.toggle("on", playing);
+    }
+
     function renderQueue() {
       queueCount.textContent = String(queue.length);
       queueList.innerHTML = "";
       queue.forEach((entry) => {
         const row = document.createElement("div");
-        row.className = "q-item";
+        row.className = "q-item" + (entry.expanded ? " open" : "");
         row.dataset.id = entry.id;
+        row.onclick = () => toggleRow(entry.id);
 
-        const main = document.createElement("div");
-        main.className = "q-main";
+        const play = document.createElement("button");
+        play.type = "button";
+        play.className = "q-play";
+        play.title = `تشغيل/إيقاف ${entry.file.name}`;
+        const playing = Boolean(entry.preview && !entry.preview.audio.paused);
+        play.textContent = playing ? "⏸" : "▶";
+        if (playing) play.classList.add("on");
+        play.onclick = (e) => {
+          e.stopPropagation();
+          toggleRowPlay(entry);
+        };
+
+        const exp = document.createElement("button");
+        exp.type = "button";
+        exp.className = "q-exp";
+        exp.setAttribute("aria-expanded", entry.expanded ? "true" : "false");
+        exp.title = "إعدادات الملف والمعاينة";
+        exp.textContent = entry.expanded ? "▾" : "▸";
+        exp.onclick = (e) => {
+          e.stopPropagation();
+          toggleRow(entry.id);
+        };
+
         const name = document.createElement("span");
         name.className = "q-name";
         name.textContent = entry.file.name;
-        const meta = document.createElement("span");
-        meta.className = "q-meta";
-        meta.textContent = entry.duration
-          ? `${formatMb(entry.file.size)} • ${entry.duration.toFixed(2)} ث • ${entry.channels === 1 ? "مونو" : "ستيريو"}`
-          : `${formatMb(entry.file.size)} • جاري قياس المدة...`;
-        main.appendChild(name);
-        main.appendChild(meta);
+        name.title = entry.file.name;
+
+        const size = document.createElement("span");
+        size.className = "q-size";
+        size.textContent = formatMb(entry.file.size);
 
         const status = document.createElement("span");
         status.className = `q-status ${entry.status}`;
         status.textContent = entry.note;
+        status.title = entry.note;
         status.dataset.role = "status";
 
         const remove = document.createElement("button");
@@ -769,25 +834,54 @@
         remove.title = `إزالة ${entry.file.name}`;
         remove.textContent = "×";
         remove.disabled = running;
-        remove.onclick = () => {
+        remove.onclick = (e) => {
+          e.stopPropagation();
           if (running) return;
           stopPreview(entry);
+          if (openRowId === entry.id) openRowId = null;
           queue = queue.filter((q) => q.id !== entry.id);
           renderQueue();
           renderEstimate();
           if (!queue.length) {
             setStatus("الحالة: بانتظار اختيار ملف...");
           } else {
-            previewFile(queue[queue.length - 1].file);
-            setStatus(`القائمة فيها ${queue.length} ملف — آخر ملف للمعاينة: ${queue[queue.length - 1].file.name}`);
+            setStatus(`القائمة فيها ${queue.length} ملف.`);
           }
         };
 
-        row.appendChild(main);
-        row.appendChild(speedWrapFor(entry));
+        const panel = document.createElement("div");
+        panel.className = "q-panel";
+        panel.hidden = !entry.expanded;
+        if (entry.expanded) {
+          const meta = document.createElement("div");
+          meta.className = "q-note";
+          meta.textContent = entry.duration
+            ? `${formatMb(entry.file.size)} • ${entry.duration.toFixed(2)} ثانية • ${entry.channels === 1 ? "مونو" : "ستيريو"} • الحالة: ${entry.note || "في الانتظار"}`
+            : `${formatMb(entry.file.size)} • جاري قياس المدة...`;
+          panel.appendChild(meta);
+
+          const speedRow = document.createElement("div");
+          speedRow.className = "q-panel-row";
+          const lbl = document.createElement("span");
+          lbl.textContent = "سرعة هذا الملف:";
+          speedRow.appendChild(lbl);
+          speedRow.appendChild(speedControl(entry));
+          const hint = document.createElement("span");
+          hint.className = "hint";
+          hint.textContent = "فارغ = سرعة الدفعة";
+          speedRow.appendChild(hint);
+          panel.appendChild(speedRow);
+
+          panel.appendChild(previewElement(entry));
+        }
+
+        row.appendChild(play);
+        row.appendChild(exp);
+        row.appendChild(name);
+        row.appendChild(size);
         row.appendChild(status);
         row.appendChild(remove);
-        row.appendChild(previewElement(entry));
+        row.appendChild(panel);
         queueList.appendChild(row);
       });
     }
@@ -813,15 +907,36 @@
         audio.addEventListener("play", () => {
           audio.preservesPitch = true;
           try { audio.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
+          updateRowPlay(entry);
           setStatus(`معاينة ${entry.file.name} شغالة عند ${speedLabel(previewRate(entry))} — يمكن تشغيل أكتر من ملف في نفس الوقت.`);
         });
+        audio.addEventListener("pause", () => updateRowPlay(entry));
+        audio.addEventListener("ended", () => updateRowPlay(entry));
         audio.addEventListener("error", () => {
-          setStatus(`المتصفح مش قادر يشغّل ${entry.file.name} — حوّله لـ MP3 الأول أو استخدم ملف تاني.`, { error: true });
+          setStatus(`مش قادر أشغّل «${entry.file.name}»: المتصفح مش بيدعم صيغة الملف ده أو الملف تالف. حوّله لـ MP3 الأول.`, { error: true });
+          updateRowPlay(entry);
         });
         p = { audio, url };
         entry.preview = p;
       }
       return p.audio;
+    }
+
+    function toggleRowPlay(entry) {
+      const el = previewElement(entry);
+      if (!el.paused) {
+        el.pause();
+        updateRowPlay(entry);
+        return;
+      }
+      el.preservesPitch = true;
+      try { el.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
+      el.play()
+        .then(() => updateRowPlay(entry))
+        .catch(() => {
+          setStatus(`مش قادر أشغّل «${entry.file.name}»: المتصفح مش بيدعم صيغة الملف ده أو الملف تالف. حوّله لـ MP3 الأول.`, { error: true });
+          updateRowPlay(entry);
+        });
     }
 
     function syncPreviewRate(entry) {
@@ -1480,7 +1595,13 @@
         row.appendChild(name);
         row.appendChild(note);
         row.appendChild(badge);
-        if (tr.status === "ready") name.onclick = () => playTrack(idx);
+        name.onclick = () => {
+          if (tr.status === "ready") {
+            playTrack(idx);
+          } else {
+            setStatus(`مش هقدر أشغّل «${tr.title}»: ${tr.note || "المسار مش جاهز"}.`, { error: true });
+          }
+        };
         plListEl.appendChild(row);
       });
       const total = plTracks.length;
@@ -1696,6 +1817,17 @@
       }
     }
 
+    function mediaErrorText(name) {
+      return `مش قادر أشغّل «${name}»: المتصفح مش بيدعم صيغة الملف ده أو الملف تالف. حوّله لـ MP3 الأول أو جرّب ملف تاني.`;
+    }
+
+    function noteRawError(prefix, err) {
+      const raw = rawErrorText(err);
+      errorText.textContent = `${prefix} [build ${BUILD}]\n\n${raw}`;
+      errorBox.hidden = false;
+      console.warn(`[RBE ${BUILD}] ${prefix}`, err);
+    }
+
     function seekBy(delta) {
       if (!Number.isFinite(plPlayer.duration)) return;
       plPlayer.currentTime = Math.min(Math.max(0, plPlayer.currentTime + delta), plPlayer.duration);
@@ -1720,9 +1852,10 @@
         .catch((err) => {
           if (err && err.name === "NotAllowedError") {
             setStatus("المتصفح منع التشغيل التلقائي — اضغط زر التشغيل مرة تانية.", { error: true });
-          } else {
-            showError("تعذر بدء التشغيل", err);
+            return;
           }
+          setStatus(mediaErrorText(tr.title), { error: true });
+          noteRawError("تعذر تشغيل المقطع", err);
         });
       renderPlaylist();
     }
@@ -1757,12 +1890,14 @@
         playTrack(idx[0]);
         return;
       }
+      const cur = plTracks[currentTrackIndex];
       plPlayer.play().catch((err) => {
         if (err && err.name === "NotAllowedError") {
           setStatus("المتصفح منع التشغيل التلقائي — اضغط زر التشغيل مرة تانية.", { error: true });
-        } else {
-          showError("تعذر بدء التشغيل", err);
+          return;
         }
+        setStatus(mediaErrorText(cur ? cur.title : "الملف"), { error: true });
+        noteRawError("تعذر تشغيل المقطع", err);
       });
     });
     document.getElementById("prevBtn").addEventListener("click", () => stepTrack(-1));
@@ -1821,6 +1956,11 @@
           navigator.mediaSession.setPositionState({ duration: d, position: Math.min(plPlayer.currentTime, d), playbackRate: currentSpeed });
         } catch (e) { /* بعض المتصفحات بترفض القيم المؤقتة */ }
       }
+    });
+    plPlayer.addEventListener("error", () => {
+      const tr = plTracks[currentTrackIndex];
+      setStatus(mediaErrorText(tr ? tr.title : "الملف"), { error: true });
+      if (plPlayer.error) noteRawError("خطأ في عنصر الصوت", new Error(`MediaError code ${plPlayer.error.code}: ${plPlayer.error.message || ""}`));
     });
     plPlayer.addEventListener("play", () => { playBtn.textContent = "⏸ إيقاف"; });
     plPlayer.addEventListener("pause", () => { playBtn.textContent = "▶ تشغيل"; });
