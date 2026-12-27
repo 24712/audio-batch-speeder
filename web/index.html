@@ -22,6 +22,7 @@
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
     }
     h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    .build { margin: 0 0 10px; font-size: 0.74rem; color: #94a3b8; font-family: ui-monospace, monospace; }
     .notice {
       background: #422006;
       border: 1px solid #a16207;
@@ -111,6 +112,7 @@
 <body>
   <div class="card">
     <h1>Resona Batch Engine (RBE) — v0.6.2</h1>
+    <p class="build" id="buildLine">بناء الصفحة: ...</p>
     <div class="notice">
       تنبيه: هذه النسخة للمعاينة والتجربة السريعة. التحويل داخل المتصفح أبطأ ومحدود بملفات لا تتجاوز <strong>100 MB</strong>،
       ولا يدعم تعدد المسارات (multi-thread) على GitHub Pages لأن <code>SharedArrayBuffer</code> يتطلب ترويسات أمان غير متاحة هناك.
@@ -157,6 +159,8 @@
       { id: "10", label: "10x", suffix: "10x", val: 10 },
     ];
 
+    const BUILD = "0.6.2-20261227T1816Z";
+
     let currentSpeed = 1;
     let currentFile = null;
     let ffmpegInstance = null;
@@ -172,6 +176,10 @@
     const statusText = document.getElementById("statusText");
     const spinner = document.getElementById("spinner");
     const outputs = document.getElementById("outputs");
+
+    document.getElementById("buildLine").textContent =
+      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js`;
+    console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD}`);
 
     function setStatus(msg, { loading = false, error = false } = {}) {
       statusText.textContent = msg;
@@ -270,17 +278,18 @@
     async function ensureFFmpeg() {
       if (ffmpegInstance) return ffmpegInstance;
       setStatus("جاري تحميل محرك ffmpeg.wasm (قد يستغرق لحظات في أول مرة)...", { loading: true });
-      const { FFmpeg } = await import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
-      const { toBlobURL } = await import("https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js");
+      const { FFmpeg } = await import(`https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js?v=${BUILD}`);
+      const { toBlobURL } = await import(`https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js?v=${BUILD}`);
       const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+      const v = `?v=${BUILD}`;
       // العامل الكلاسيكي المُجمّع من نفس الحزمة (814.ffmpeg.js) مستضاف من نفس الأصل:
       // لا يحتوي على import نسبي، فيعمل كـ Worker كلاسيكي بدل الـ module worker اللي بيفشل من blob.
-      const classWorkerURL = new URL("vendor/814.ffmpeg.js", window.location.href).href;
+      const classWorkerURL = new URL(`vendor/814.ffmpeg.js?v=${BUILD}`, window.location.href).href;
 
       const ffmpeg = new FFmpeg();
       await ffmpeg.load({
-        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
-        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js${v}`, "text/javascript"),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm${v}`, "application/wasm"),
         classWorkerURL,
       });
       ffmpegInstance = ffmpeg;
