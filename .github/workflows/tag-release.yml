@@ -1,13 +1,14 @@
 name: Create release tags
 
 # Utility: creates lightweight tags at exact commits, because the web UI can
-# only tag through a Release. Run from the Actions tab and pass one
-# "tag=sha" per line (use HEAD for the commit this run is dispatched on).
+# only tag through a Release. Run from the Actions tab and pass entries
+# separated by spaces, each "tag=sha" (use HEAD for the commit this run is
+# dispatched on), e.g.: v0.0=<sha> v0.1=<sha> v0.6.2=HEAD
 on:
   workflow_dispatch:
     inputs:
       tags:
-        description: 'One "tag=sha" per line, e.g. v0.6.2=HEAD'
+        description: 'Space-separated "tag=sha" entries, e.g. v0.6.2=HEAD'
         required: true
 
 permissions:
@@ -29,13 +30,11 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          while IFS= read -r line; do
-            line="$(printf '%s' "$line" | tr -d '\r' | xargs)"
-            [ -z "$line" ] && continue
-            tag="${line%%=*}"
-            sha="${line#*=}"
+          for entry in $TAGS; do
+            tag="${entry%%=*}"
+            sha="${entry#*=}"
             echo "Tagging $tag at $sha"
             git tag -f "$tag" "$sha"
             git push origin "refs/tags/$tag" --force
-          done <<< "$TAGS"
+          done
           git tag --list | sort -V
