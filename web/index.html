@@ -3,88 +3,366 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resona Batch Engine v0.6 — معاينة محلية</title>
+  <title>Resona Batch Engine v0.6.2 — معاينة وتحويل محلي</title>
   <style>
-    body { font-family: system-ui, -apple-system, sans-serif; background: #0f172a; color: #f8fafc; margin: 0; padding: 24px; }
-    .card { max-width: 720px; margin: 0 auto; background: #1e293b; border-radius: 14px; padding: 24px; box-shadow: 0 10px 30px rgba(0,0,0,0.35); }
-    h1 { margin-top: 0; font-size: 1.4rem; }
-    .muted { color: #94a3b8; font-size: 0.92rem; }
-    .btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
-    button { background: #334155; color: #f8fafc; border: 1px solid #475569; border-radius: 8px; padding: 8px 14px; cursor: pointer; font-weight: 600; }
-    button:hover, button.active { background: #2563eb; border-color: #3b82f6; }
-    audio { width: 100%; margin-top: 12px; }
-    .status { margin-top: 14px; padding: 10px; border-radius: 8px; background: #0f172a; color: #38bdf8; font-size: 0.9rem; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: system-ui, -apple-system, sans-serif;
+      background: #0f172a;
+      color: #f8fafc;
+      margin: 0;
+      padding: 16px;
+    }
+    .card {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+    }
+    h1 { margin: 0 0 8px; font-size: 1.35rem; }
+    .notice {
+      background: #422006;
+      border: 1px solid #a16207;
+      color: #fef08a;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.86rem;
+      line-height: 1.5;
+      margin-bottom: 14px;
+    }
+    .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 12px 0; }
+    button {
+      background: #334155;
+      color: #f8fafc;
+      border: 1px solid #475569;
+      border-radius: 8px;
+      padding: 8px 12px;
+      cursor: pointer;
+      font-weight: 600;
+      font-size: 0.9rem;
+    }
+    button:hover { background: #3b82f6; border-color: #60a5fa; }
+    button.active { background: #2563eb; border-color: #60a5fa; }
+    button.primary { background: #16a34a; border-color: #22c55e; }
+    button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
+    input[type="file"] { max-width: 100%; }
+    audio { width: 100%; margin-top: 10px; }
+    .speed-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+      gap: 8px;
+      margin: 12px 0;
+    }
+    .speed-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 6px 8px;
+    }
+    .speed-item button {
+      flex: 1;
+      padding: 6px 4px;
+      font-size: 0.82rem;
+    }
+    .status {
+      margin-top: 12px;
+      padding: 10px 12px;
+      border-radius: 8px;
+      background: #0f172a;
+      color: #38bdf8;
+      font-size: 0.88rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .status.error { color: #fca5a5; border: 1px solid #991b1b; }
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 3px solid #334155;
+      border-top-color: #38bdf8;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      flex-shrink: 0;
+      display: none;
+    }
+    .spinner.show { display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .outputs { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+    .out-item {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 0.88rem;
+    }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Resona Batch Engine (RBE) — v0.6 معاينة المتصفح</h1>
-    <p class="muted">
-      اختر ملفاً صوتياً لمعاينة سرعات الكسور والأرقام فوراً في المتصفح. للدفعات الكبيرة وجدولة الميجابايت وAuto-Retry استخدم نسخة Python المحلية.
-    </p>
-    <input type="file" id="fileInput" accept="audio/*,video/mp4" />
-    <div class="btns">
-      <button id="loadSample" type="button">جرّب ملف تجريبي (10 ثوانٍ)</button>
+    <h1>Resona Batch Engine (RBE) — v0.6.2</h1>
+    <div class="notice">
+      تنبيه: هذه النسخة للمعاينة والتجربة السريعة. التحويل داخل المتصفح أبطأ ومحدود بملفات لا تتجاوز <strong>100 MB</strong>،
+      ولا يدعم تعدد المسارات (multi-thread) على GitHub Pages لأن <code>SharedArrayBuffer</code> يتطلب ترويسات أمان غير متاحة هناك.
+      للدفعات الكبيرة والمستقرة استخدم نسخة <strong>Python CLI</strong> المحلية.
     </div>
-    <div class="btns" id="speedButtons"></div>
+
+    <div class="row">
+      <input type="file" id="fileInput" accept="audio/*,video/mp4" />
+      <button id="sampleBtn" type="button">جرّب ملف تجريبي (10 ثوانٍ)</button>
+    </div>
+
+    <p style="margin: 8px 0 4px; color: #cbd5e1; font-size: 0.88rem;">
+      اضغط على زر السرعة للمعاينة الفورية، وحدد مربع الاختيار (✓) لتصدير نفس السرعة ضمن التحويل المتعدد:
+    </p>
+    <div class="speed-grid" id="speedGrid"></div>
+
     <audio id="player" controls></audio>
-    <div class="status" id="status">الحالة: بانتظار اختيار ملف...</div>
+
+    <div class="row">
+      <button id="convertBtn" class="primary" type="button">تحويل وتصدير السرعات المحددة</button>
+      <button id="downloadAllBtn" type="button" style="display: none;">تحميل الكل</button>
+    </div>
+
+    <div class="status" id="statusBox">
+      <span class="spinner" id="spinner"></span>
+      <span id="statusText">الحالة: بانتظار اختيار ملف...</span>
+    </div>
+
+    <div class="outputs" id="outputs"></div>
   </div>
 
-  <script>
-    const presets = [
-      { label: "1/8x (0.125x)", val: 1/8 },
-      { label: "1/4x (0.25x)", val: 1/4 },
-      { label: "1/2x (0.50x)", val: 1/2 },
-      { label: "1/1.5x (0.67x)", val: 1/1.5 },
-      { label: "1x (1.00x)", val: 1 },
-      { label: "1.5x", val: 1.5 },
-      { label: "2x", val: 2 },
-      { label: "4x", val: 4 }
+  <script type="module">
+    const MAX_FILE_MB = 100;
+    const PRESETS = [
+      { id: "1_8", label: "1/8x (0.125x)", suffix: "0.125x", val: 1 / 8 },
+      { id: "1_4", label: "1/4x (0.25x)", suffix: "0.25x", val: 1 / 4 },
+      { id: "1_2", label: "1/2x (0.50x)", suffix: "0.5x", val: 1 / 2 },
+      { id: "1_1_5", label: "1/1.5x (0.67x)", suffix: "0.67x", val: 1 / 1.5 },
+      { id: "1", label: "1x", suffix: "1x", val: 1 },
+      { id: "1_5", label: "1.5x", suffix: "1.5x", val: 1.5 },
+      { id: "2", label: "2x", suffix: "2x", val: 2 },
+      { id: "4", label: "4x", suffix: "4x", val: 4 },
+      { id: "8", label: "8x", suffix: "8x", val: 8 },
+      { id: "10", label: "10x", suffix: "10x", val: 10 },
     ];
 
+    let currentSpeed = 1;
+    let currentFile = null;
+    let ffmpegInstance = null;
+    let exportedFiles = [];
+
     const player = document.getElementById("player");
-    const statusEl = document.getElementById("status");
-    const btnContainer = document.getElementById("speedButtons");
     const fileInput = document.getElementById("fileInput");
+    const sampleBtn = document.getElementById("sampleBtn");
+    const speedGrid = document.getElementById("speedGrid");
+    const convertBtn = document.getElementById("convertBtn");
+    const downloadAllBtn = document.getElementById("downloadAllBtn");
+    const statusBox = document.getElementById("statusBox");
+    const statusText = document.getElementById("statusText");
+    const spinner = document.getElementById("spinner");
+    const outputs = document.getElementById("outputs");
 
-    fileInput.addEventListener("change", (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
-      player.src = URL.createObjectURL(file);
-      statusEl.textContent = `تم تحميل: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB)`;
+    function setStatus(msg, { loading = false, error = false } = {}) {
+      statusText.textContent = msg;
+      spinner.classList.toggle("show", loading);
+      statusBox.classList.toggle("error", error);
+    }
+
+    function applySpeedToPlayer(speed) {
+      currentSpeed = speed;
+      player.preservesPitch = true;
+      player.defaultPlaybackRate = currentSpeed;
+      player.playbackRate = currentSpeed;
+      document.querySelectorAll(".speed-btn").forEach((btn) => {
+        btn.classList.toggle("active", Math.abs(Number(btn.dataset.speed) - currentSpeed) < 1e-6);
+      });
+    }
+
+    // إعادة تطبيق السرعة المختارة تلقائياً بعد تحميل بيانات أي ملف جديد
+    player.addEventListener("loadedmetadata", () => {
+      applySpeedToPlayer(currentSpeed);
     });
 
-    const sampleBtn = document.getElementById("loadSample");
-    sampleBtn.addEventListener("click", async () => {
-      const url = "../assets/sample.mp3";
-      try {
-        statusEl.textContent = "الحالة: جاري تحميل الملف التجريبي...";
-        const res = await fetch(url, { cache: "no-cache" });
-        if (!res.ok) throw new Error(`HTTP ${res.status}`);
-        const blob = await res.blob();
-        const file = new File([blob], "sample.mp3", { type: blob.type || "audio/mpeg" });
-        const dt = new DataTransfer();
-        dt.items.add(file);
-        fileInput.files = dt.files;
-        player.src = URL.createObjectURL(file);
-        statusEl.textContent = `تم تحميل الملف التجريبي: ${file.name} (${(file.size / 1024 / 1024).toFixed(2)} MB) — اختار سرعة من الأزرار تحت.`;
-      } catch (err) {
-        statusEl.textContent = `تعذّر تحميل الملف التجريبي: ${err.message}`;
-      }
-    });
+    PRESETS.forEach((p) => {
+      const wrap = document.createElement("div");
+      wrap.className = "speed-item";
 
-    presets.forEach((p, idx) => {
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.value = p.id;
+      cb.checked = p.val === 2;
+      cb.title = `تضمين ${p.label} في التحويل`;
+
       const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "speed-btn";
+      btn.dataset.speed = String(p.val);
       btn.textContent = p.label;
       if (p.val === 1) btn.classList.add("active");
       btn.onclick = () => {
-        document.querySelectorAll("#speedButtons button").forEach(b => b.classList.remove("active"));
-        btn.classList.add("active");
-        player.playbackRate = p.val;
-        statusEl.textContent = `سرعة التشغيل الحالية: ${p.label}`;
+        applySpeedToPlayer(p.val);
+        setStatus(`سرعة المعاينة الحالية: ${p.label}`);
       };
-      btnContainer.appendChild(btn);
+
+      wrap.appendChild(cb);
+      wrap.appendChild(btn);
+      speedGrid.appendChild(wrap);
+    });
+
+    function loadSelectedFile(file) {
+      if (!file) return;
+      const sizeMb = file.size / (1024 * 1024);
+      if (sizeMb > MAX_FILE_MB) {
+        setStatus(`مرفوض: حجم الملف ${sizeMb.toFixed(1)} MB يتجاوز الحد الأقصى (${MAX_FILE_MB} MB).`, { error: true });
+        return;
+      }
+      currentFile = file;
+      player.src = URL.createObjectURL(file);
+      applySpeedToPlayer(currentSpeed);
+      setStatus(`تم تحميل: ${file.name} (${sizeMb.toFixed(2)} MB) — السرعة الحالية: ${currentSpeed}x`);
+    }
+
+    fileInput.addEventListener("change", (e) => {
+      loadSelectedFile(e.target.files?.[0]);
+    });
+
+    sampleBtn.addEventListener("click", async () => {
+      try {
+        setStatus("جاري تحميل العينة التجريبية...", { loading: true });
+        const res = await fetch("assets/sample.mp3");
+        if (!res.ok) throw new Error(`HTTP ${res.status} أثناء جلب assets/sample.mp3`);
+        const blob = await res.blob();
+        const file = new File([blob], "sample.mp3", { type: "audio/mpeg" });
+        loadSelectedFile(file);
+      } catch (err) {
+        setStatus(`فشل تحميل العينة التجريبية: ${err.message}`, { error: true });
+      }
+    });
+
+    function buildAtempoChain(speed) {
+      const filters = [];
+      let rem = speed;
+      while (rem < 0.5 - 1e-9) {
+        filters.push("atempo=0.5");
+        rem /= 0.5;
+      }
+      while (rem > 2.0 + 1e-9) {
+        filters.push("atempo=2.0");
+        rem /= 2.0;
+      }
+      if (Math.abs(rem - 1.0) > 1e-6) {
+        filters.push(`atempo=${rem.toFixed(6)}`);
+      }
+      return filters.join(",");
+    }
+
+    async function ensureFFmpeg() {
+      if (ffmpegInstance) return ffmpegInstance;
+      setStatus("جاري تحميل محرك ffmpeg.wasm (قد يستغرق لحظات في أول مرة)...", { loading: true });
+      const { FFmpeg } = await import("https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm/index.js");
+      const { toBlobURL } = await import("https://unpkg.com/@ffmpeg/util@0.12.1/dist/esm/index.js");
+      const baseURL = "https://unpkg.com/@ffmpeg/core@0.12.6/dist/esm";
+      const workerBaseURL = "https://unpkg.com/@ffmpeg/ffmpeg@0.12.10/dist/esm";
+
+      const ffmpeg = new FFmpeg();
+      await ffmpeg.load({
+        coreURL: await toBlobURL(`${baseURL}/ffmpeg-core.js`, "text/javascript"),
+        wasmURL: await toBlobURL(`${baseURL}/ffmpeg-core.wasm`, "application/wasm"),
+        classWorkerURL: await toBlobURL(`${workerBaseURL}/worker.js`, "text/javascript"),
+      });
+      ffmpegInstance = ffmpeg;
+      return ffmpegInstance;
+    }
+
+    function triggerDownload(url, filename) {
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    }
+
+    convertBtn.addEventListener("click", async () => {
+      if (!currentFile) {
+        setStatus("اختر ملفاً صوتياً أو اضغط زر الملف التجريبي أولاً.", { error: true });
+        return;
+      }
+      const checkedIds = Array.from(speedGrid.querySelectorAll("input[type='checkbox']:checked")).map((c) => c.value);
+      const selectedPresets = PRESETS.filter((p) => checkedIds.includes(p.id));
+      if (!selectedPresets.length) {
+        setStatus("حدد سرعة واحدة على الأقل (✓) للتحويل.", { error: true });
+        return;
+      }
+
+      convertBtn.disabled = true;
+      outputs.innerHTML = "";
+      downloadAllBtn.style.display = "none";
+      exportedFiles = [];
+
+      try {
+        const ffmpeg = await ensureFFmpeg();
+        const inputBytes = new Uint8Array(await currentFile.arrayBuffer());
+        const inputExt = (currentFile.name.split(".").pop() || "mp3").toLowerCase();
+        const inName = `input.${inputExt}`;
+        const baseName = currentFile.name.replace(/\.[^.]+$/, "");
+
+        await ffmpeg.writeFile(inName, inputBytes);
+
+        for (let i = 0; i < selectedPresets.length; i++) {
+          const p = selectedPresets[i];
+          const outName = `${baseName}_${p.suffix}.mp3`;
+          setStatus(`جاري تحويل (${i + 1}/${selectedPresets.length}): ${p.label}...`, { loading: true });
+
+          const af = buildAtempoChain(p.val);
+          const args = ["-i", inName, "-vn"];
+          if (af) args.push("-af", af);
+          args.push("-c:a", "libmp3lame", "-q:a", "4", outName);
+
+          await ffmpeg.exec(args);
+          const data = await ffmpeg.readFile(outName);
+          const blob = new Blob([data.buffer], { type: "audio/mpeg" });
+          const url = URL.createObjectURL(blob);
+          exportedFiles.push({ url, name: outName });
+
+          const item = document.createElement("div");
+          item.className = "out-item";
+          item.innerHTML = `<span>${outName} (${(blob.size / 1024).toFixed(1)} KB)</span>`;
+          const dl = document.createElement("button");
+          dl.type = "button";
+          dl.textContent = "تحميل";
+          dl.onclick = () => triggerDownload(url, outName);
+          item.appendChild(dl);
+          outputs.appendChild(item);
+
+          await ffmpeg.deleteFile(outName);
+        }
+
+        await ffmpeg.deleteFile(inName);
+        if (exportedFiles.length > 1) downloadAllBtn.style.display = "inline-block";
+        setStatus(`تم تحويل ${exportedFiles.length} ملف بنجاح.`);
+      } catch (err) {
+        setStatus(`فشل التحويل: ${err?.message || err}`, { error: true });
+      } finally {
+        convertBtn.disabled = false;
+      }
+    });
+
+    downloadAllBtn.addEventListener("click", () => {
+      exportedFiles.forEach((f, idx) => {
+        setTimeout(() => triggerDownload(f.url, f.name), idx * 250);
+      });
     });
   </script>
 </body>
