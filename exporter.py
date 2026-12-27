@@ -146,7 +146,7 @@ def execute_jobs_with_budget(
                         results.append(fut.result())
                     continue
                 solo_job = pending.pop(0)
-                print(f"[SOLO] معالجة ملف كبير منفرداً ({solo_job.item.size_mb:.1f} MB): {solo_job.item.name}")
+                print(f"[SOLO] معالجة ملف كبير منفرداً ({solo_job.item.size_mb:.1f} MB): {solo_job.item.path.name}")
                 results.append(run_single_job(solo_job, config))
                 continue
 
@@ -170,7 +170,7 @@ def execute_jobs_with_budget(
                     res = fut.result()
                     results.append(res)
                     status = "نجح" if res.success else "فشل"
-                    print(f"[{status}] {j.item.name} -> {j.output_path.name} ({res.elapsed_sec:.2f}s, محاولات: {res.attempts})")
+                    print(f"[{status}] {j.item.path.name} -> {j.output_path.name} ({res.elapsed_sec:.2f}s, محاولات: {res.attempts})")
 
     report_path = write_report(results, plan, logs_dir)
     return results, report_path
@@ -193,7 +193,7 @@ def write_report(results: list[TaskResult], plan: SchedulePlan, logs_dir: Path) 
     ]
     for r in results:
         state = "OK" if r.success else "FAIL"
-        line = f"[{state}] {r.job.item.name} -> {r.job.output_path.name} | {r.elapsed_sec:.2f}s | attempts={r.attempts}"
+        line = f"[{state}] {r.job.item.path.name} -> {r.job.output_path.name} | {r.elapsed_sec:.2f}s | attempts={r.attempts}"
         if r.error_message:
             line += f" | error={r.error_message}"
         lines.append(line)
