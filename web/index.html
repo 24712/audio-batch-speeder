@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resona Batch Engine v0.7.3 — معاينة وتحويل محلي</title>
+  <title>Resona Batch Engine v0.7.5 — معاينة وتحويل محلي</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; }
@@ -103,6 +103,12 @@
     .q-panel-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 0.78rem; color: #cbd5e1; }
     .q-panel .q-note { color: #94a3b8; font-size: 0.74rem; line-height: 1.5; overflow-wrap: anywhere; }
     .q-panel .q-audio { flex: 0 0 auto; width: 100%; height: 34px; margin-top: 0; }
+    .formats { margin: 4px 0 8px; font-size: 0.78rem; color: #94a3b8; }
+    .formats summary { cursor: pointer; color: #7dd3fc; font-weight: 600; }
+    .formats p { margin: 6px 0 0; line-height: 1.6; }
+    .pl-item { max-width: 100%; }
+    .pl-item .pl-name { flex: 1 1 90px; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .pl-item .pl-note { flex: 0 1 42%; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .q-name { overflow-wrap: anywhere; }
     .q-meta { color: #94a3b8; font-size: 0.74rem; }
     .q-status {
@@ -293,7 +299,7 @@
 </head>
 <body>
   <div class="card">
-    <h1>Resona Batch Engine (RBE) — v0.7.3</h1>
+    <h1>Resona Batch Engine (RBE) — v0.7.5</h1>
     <p class="build" id="buildLine">بناء الصفحة: ...</p>
 
     <div class="tabs" role="tablist" aria-label="أقسام التطبيق">
@@ -310,7 +316,8 @@
 
     <div class="drop-zone" id="dropZone">
       <div class="row" style="margin: 0;">
-        <input type="file" id="fileInput" accept="audio/*,video/mp4" multiple />
+        <input type="file" id="fileInput" accept="audio/*,video/mp4" multiple hidden />
+        <button id="pickFilesBtn" type="button">اختيار ملفات صوتية</button>
         <button id="sampleBtn" type="button">جرّب ملف تجريبي (10 ثوانٍ)</button>
       </div>
       <p class="drop-hint">اسحب ملفات صوتية هنا لإضافتها للقائمة، أو اختر أكثر من ملف من زر الاختيار. التحويل بيمشي ملف ورا ملف بالترتيب.</p>
@@ -420,18 +427,22 @@
       <div class="panel">
         <h3>قائمة التشغيل</h3>
         <div class="row" style="margin: 0 0 8px;">
-          <input type="file" id="playlistInput" accept=".m3u,.m3u8,.pls,.xspf,.wpl,.asx,.wax,.txt,.cue" />
+          <input type="file" id="playlistInput" accept=".m3u,.m3u8,.pls,.xspf,.wpl,.asx,.wax,.txt,.cue" hidden />
           <input type="file" id="folderInput" webkitdirectory directory multiple hidden />
           <input type="file" id="plFilesInput" accept="audio/*" multiple hidden />
+          <button id="playlistBtn" type="button">اختيار ملف قائمة تشغيل</button>
           <button id="folderBtn" type="button">اختيار مجلد الصوتيات</button>
           <button id="plFilesBtn" type="button">إضافة ملفات للتشغيل</button>
           <button id="playlistClearBtn" type="button" class="ghost">مسح القائمة</button>
         </div>
-        <p class="hint">
-          صيغ مدعومة: M3U/M3U8، PLS، XSPF، WPL، ASX/WAX، TXT — مع كشف تلقائي للنوع من المحتوى.
-          ملفات CUE تُعرض صراحةً كغير مدعومة (مقطع بمقطع) ولا تُتجاهل بصمت.
-          اختر مجلد الصوتيات (أو أسقطه) لربط المسارات عبر فهرس Map مطبّع (basename + toLowerCase + NFC).
-        </p>
+        <details class="formats">
+          <summary>الصيغ المدعومة</summary>
+          <p class="hint">
+            M3U/M3U8، PLS، XSPF، WPL، ASX/WAX، TXT — مع كشف تلقائي للنوع من المحتوى.
+            ملفات CUE تظهر صريحةً كغير مدعومة (مقطع بمقطع) ولا تُتجاهل بصمت.
+            اختر مجلد الصوتيات (أو أسقطه) لربط المسارات عبر فهرس Map مطبّع (basename + toLowerCase + NFC).
+          </p>
+        </details>
         <div class="hint" id="plSummary">لا توجد قائمة محمّلة.</div>
         <div class="pl-list" id="plList"></div>
         <div class="row" style="margin: 8px 0 0;">
@@ -473,7 +484,7 @@
   </div>
 
   <script type="module">
-    const BUILD = "0.7.3-20261228T0115Z";
+    const BUILD = "0.7.5-20261228T0124Z";
     const MAX_FILE_MB = 100;
     // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
     // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
@@ -1366,6 +1377,9 @@
     const AUDIO_EXTS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "wma", "mp4"]);
     // الصيغ اللي المتصفح نفسه يقدر يفك تشفيرها (WMA مثلاً مقبول كمدخل للتحويل بس مش للتشغيل)
     const BROWSER_PLAYABLE = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4"]);
+    const VIDEO_EXTS = new Set(["mp4", "webm", "m4v", "mov"]);
+    const PL_EXTS = new Set(["m3u", "m3u8", "pls", "xspf", "wpl", "asx", "wax", "txt", "cue"]);
+    const PL_MAX_ENTRIES = 5000;
     const PL_KEY = "rbe.playlist.v1";
     const plListEl = document.getElementById("plList");
     const plSummaryEl = document.getElementById("plSummary");
@@ -1530,6 +1544,11 @@
 
     function resolveTracks() {
       plTracks.forEach((tr) => {
+        if (tr.direct) {
+          tr.status = tr.file ? "ready" : "missing";
+          if (!tr.note) tr.note = tr.file ? formatMb(tr.file.size) : "الملف مش متاح";
+          return;
+        }
         tr.file = null;
         if (tr.unsupportedReason) {
           tr.status = "unsupported";
@@ -1646,8 +1665,7 @@
       }
     }
 
-    async function readPlaylistText(file) {
-      const buf = new Uint8Array(await file.arrayBuffer());
+    function decodePlaylistBytes(buf) {
       // BOM صريح
       if (buf[0] === 0xFF && buf[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
       if (buf[0] === 0xFE && buf[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
@@ -1663,6 +1681,36 @@
       return utf8;
     }
 
+    function cleanTrackName(value, fallback) {
+      let out = String(value || "")
+        .replace(/[\u0000-\u001F\u007F-\u009F\uFFFD]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim();
+      if (!out) return fallback || "مسار بدون اسم";
+      if (out.length > 120) out = `${out.slice(0, 119)}…`;
+      return out;
+    }
+
+    function isTextLike(raw, text) {
+      if (!raw || !raw.length) return false;
+      const probe = raw.length > 200000 ? raw.subarray(0, 200000) : raw;
+      let nul = 0;
+      for (let i = 0; i < probe.length; i++) if (probe[i] === 0) nul += 1;
+      if (nul > probe.length * 0.005) return false;
+      if (!text || !text.trim()) return false;
+      const bad = (text.match(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFD]/g) || []).length;
+      return bad <= Math.max(4, text.length * 0.02);
+    }
+
+    function looksLikePathList(text) {
+      const lines = text.split(/\r?\n/).map((l) => l.trim())
+        .filter((l) => l && !l.startsWith("#") && !l.startsWith(";") && !l.startsWith("["));
+      if (!lines.length) return false;
+      const good = lines.filter((l) => !/[\u0000-\u001F]/.test(l) &&
+        (/\.[A-Za-z0-9]{1,6}(\s|[?#]|$)/.test(l) || l.includes("/") || l.includes("\\"))).length;
+      return good / lines.length >= 0.6;
+    }
+
     function friendlyError(err) {
       const m = String((err && err.message) || err || "");
       if (/parsererror|XML/i.test(m)) return "الملف تالف أو مش XML صالح";
@@ -1670,32 +1718,100 @@
       return "حصل خطأ غير متوقع أثناء قراءة الملف";
     }
 
+    function addTracksFromFiles(files, { play = true } = {}) {
+      if (!files || !files.length) return [];
+      buildFolderIndex(files, { merge: true });
+      if (!plName) plName = "ملفات مختارة";
+      const added = [];
+      Array.from(files).forEach((f) => {
+        const key = `${f.name}|${f.size}|${f.lastModified || 0}`;
+        if (plTracks.some((t) => t.direct && t.key === key)) return;
+        const track = {
+          id: `t${++plSeq}`,
+          key,
+          direct: true,
+          file: f,
+          path: cleanTrackName(f.name, "ملف"),
+          title: cleanTrackName(f.name.replace(/\.[^.]+$/, ""), f.name),
+          unsupportedReason: null,
+          status: "ready",
+          note: formatMb(f.size),
+          duration: null,
+        };
+        plTracks.push(track);
+        added.push(track);
+        probeFile(f).then((info) => {
+          track.duration = info.duration;
+          if (info.duration) track.note = `${formatMb(f.size)} • ${info.duration.toFixed(2)} ث`;
+          renderPlaylist();
+        });
+      });
+      resolveTracks();
+      const firstReady = added.find((t) => t.status === "ready");
+      if (play && firstReady) playTrack(plTracks.indexOf(firstReady));
+      return added;
+    }
+
     async function loadPlaylistFile(file) {
       try {
-        const text = await readPlaylistText(file);
-        const fmt = sniffPlaylistFormat(text, file.name);
+        const ext = extOf(file.name);
+
+        // 1) ملف صوت/فيديو: مسار للتشغيل، مش قائمة تشغيل
+        if (AUDIO_EXTS.has(ext) || VIDEO_EXTS.has(ext)) {
+          const added = addTracksFromFiles([file]);
+          if (!added.length) setStatus(`«${file.name}» مضاف بالفعل في قائمة التشغيل.`);
+          else setStatus(`«${file.name}» ملف صوت/فيديو — اتضاف كمسار للتشغيل، مش كقائمة تشغيل.`);
+          return;
+        }
+
+        const raw = new Uint8Array(await file.arrayBuffer());
+        const text = decodePlaylistBytes(raw);
+
+        // 2) محتوى مش نصي => رفض واضح
+        if (!isTextLike(raw, text)) {
+          setStatus(`«${file.name}» مش ملف قائمة تشغيل — المحتوى مش نص مسارات. اختار ملف M3U/PLS/XSPF/WPL/ASX/TXT، أو أضف ملفات صوت من «إضافة ملفات للتشغيل».`, { error: true });
+          return;
+        }
+
+        const fmt = PL_EXTS.has(ext) ? ext : sniffPlaylistFormat(text, file.name);
+
+        // 3) قائمة نصية لازم أسطرها تبان كمسارات
+        if (fmt === "txt" && !looksLikePathList(text)) {
+          setStatus(`«${file.name}» مش ملف قائمة تشغيل — أغلب السطور مش مسارات ملفات.`, { error: true });
+          return;
+        }
+
         const entries = parsePlaylistText(fmt, text, file.name);
-        plName = file.name;
+
+        // 4) سقف صريح
+        if (entries.length > PL_MAX_ENTRIES) {
+          setStatus(`«${file.name}» فيه ${entries.length} مسار — الحد الأقصى ${PL_MAX_ENTRIES} مسار للقائمة الواحدة. قسّمه لأجزاء أصغر.`, { error: true });
+          return;
+        }
+        if (!entries.length) {
+          setStatus(`«${file.name}» (${fmt.toUpperCase()}) مفيش فيه مسارات.`, { error: true });
+          return;
+        }
+
+        plName = cleanTrackName(file.name, "قائمة تشغيل");
         plTracks = entries.map((e) => ({
           id: `t${++plSeq}`,
-          path: cleanPath(e.path),
-          title: e.title || baseNameOf(e.path),
-          unsupportedReason: e.unsupported || null,
+          path: cleanTrackName(cleanPath(e.path), "مسار بدون اسم"),
+          title: cleanTrackName(e.title || baseNameOf(e.path), "مسار بدون اسم"),
+          unsupportedReason: e.unsupported ? cleanTrackName(e.unsupported) : null,
           status: "", note: "", file: null,
         }));
         currentTrackIndex = -1;
         resolveTracks();
-        if (!plTracks.length) {
-          setStatus(`ملف القائمة ${file.name} (${fmt}) مفيش فيه مسارات.`, { error: true });
-        } else {
-          setStatus(`تم قراءة ${file.name} بصيغة ${fmt.toUpperCase()}: ${plTracks.length} مسار — جاهز ${plCounts().ready}.`);
-        }
+        setStatus(`تم قراءة ${plName} بصيغة ${fmt.toUpperCase()}: ${plTracks.length} مسار — جاهز ${plCounts().ready}.`);
       } catch (err) {
         showError(`فشل قراءة القائمة ${file.name}`, err);
         setStatus(`فشل قراءة القائمة ${file.name}: ${friendlyError(err)}`, { error: true });
       }
     }
 
+    document.getElementById("playlistBtn").addEventListener("click", () => playlistInput.click());
+    document.getElementById("pickFilesBtn").addEventListener("click", () => fileInput.click());
     playlistInput.addEventListener("change", async (e) => {
       const f = e.target.files && e.target.files[0];
       playlistInput.value = "";
@@ -1707,25 +1823,15 @@
       const files = Array.from(e.target.files || []);
       document.getElementById("plFilesInput").value = "";
       if (!files.length) return;
-      buildFolderIndex(files, { merge: true });
-      if (!plName) plName = "ملفات مختارة";
-      const added = [];
-      files.forEach((f) => {
-        const track = {
-          id: `t${++plSeq}`,
-          path: f.name,
-          title: f.name.replace(/\.[^.]+$/, ""),
-          unsupportedReason: null,
-          status: "", note: "", file: null,
-        };
-        plTracks.push(track);
-        added.push(track);
-      });
-      resolveTracks();
-      const firstReady = added.find((t) => t.status === "ready");
-      setStatus(`تمت إضافة ${files.length} ملف للتشغيل — جاهز ${plCounts().ready} من ${plTracks.length}.`);
-      if (firstReady) playTrack(plTracks.indexOf(firstReady));
-      else setStatus(`تمت إضافة ${files.length} ملف، بس مفيش مسار جاهز للتشغيل — جرّب صيغة MP3 أو WAV.`, { error: true });
+      const added = addTracksFromFiles(files);
+      if (!added.length) {
+        setStatus("الملفات دي مضافة بالفعل في القائمة — مفيش تكرار.");
+      } else if (!added.some((t) => t.status === "ready")) {
+        setStatus(`تمت إضافة ${added.length} ملف، بس مفيش مسار جاهز للتشغيل — جرّب صيغة MP3 أو WAV.`, { error: true });
+      } else {
+        const first = added.find((t) => t.status === "ready");
+        setStatus(`«${first.title}» اتضاف للتشغيل${first.duration ? ` — المدة ${first.duration.toFixed(2)} ثانية` : ""}. القائمة فيها ${plTracks.length} مسار.`);
+      }
     });
 
     document.getElementById("folderBtn").addEventListener("click", () => folderInput.click());
