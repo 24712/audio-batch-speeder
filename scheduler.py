@@ -3,7 +3,7 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass
 
-__version__ = "0.6.0"
+__version__ = "0.6.2"
 
 
 @dataclass
@@ -38,7 +38,8 @@ def build_schedule_plan(
     if prof == "auto":
         if cores <= 2 or (ram_gb is not None and ram_gb < 4.0):
             resolved = "weak"
-        elif cores >= 8 and (ram_gb is None or ram_gb >= 12.0):
+        elif ram_gb is not None and cores >= 8 and ram_gb >= 12.0:
+            # لا نرفع التصنيف إلى strong إلا عند التأكد الفعلي من حجم الرام
             resolved = "strong"
         else:
             resolved = "medium"
