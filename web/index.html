@@ -48,8 +48,55 @@
     button.active { background: #2563eb; border-color: #60a5fa; }
     button.primary { background: #16a34a; border-color: #22c55e; }
     button.primary:disabled { opacity: 0.55; cursor: not-allowed; }
-    input[type="file"] { max-width: 100%; }
+    input[type="file"] { max-width: 100%; color: #cbd5e1; font-size: 0.85rem; }
     audio { width: 100%; margin-top: 10px; }
+    .drop-zone {
+      border: 2px dashed #475569;
+      border-radius: 10px;
+      padding: 12px;
+      background: #0f172a;
+      transition: border-color 0.15s, background 0.15s;
+    }
+    .drop-zone.dragging { border-color: #38bdf8; background: #132033; }
+    .drop-hint { margin: 6px 0 0; font-size: 0.8rem; color: #94a3b8; }
+    .queue { margin-top: 14px; }
+    .queue-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      margin-bottom: 6px;
+    }
+    .queue-head button { padding: 4px 10px; font-size: 0.75rem; }
+    .q-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 7px 10px;
+      margin-bottom: 6px;
+      font-size: 0.84rem;
+    }
+    .q-main { display: flex; flex-direction: column; gap: 2px; flex: 1; min-width: 0; }
+    .q-name { overflow-wrap: anywhere; }
+    .q-meta { color: #94a3b8; font-size: 0.74rem; }
+    .q-status {
+      flex-shrink: 0;
+      font-size: 0.74rem;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #1e293b;
+      color: #94a3b8;
+      border: 1px solid #334155;
+    }
+    .q-status.done { color: #86efac; border-color: #166534; background: #052e16; }
+    .q-status.busy { color: #7dd3fc; border-color: #075985; background: #082f49; }
+    .q-status.failed { color: #fca5a5; border-color: #991b1b; background: #1f0a0a; }
+    .q-remove { flex-shrink: 0; padding: 2px 8px; font-size: 0.9rem; line-height: 1; }
     .speed-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -94,12 +141,6 @@
     }
     .spinner.show { display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
-    .error-box { margin-top: 10px; border: 1px solid #991b1b; background: #1f0a0a; border-radius: 8px; padding: 8px 10px; }
-    .error-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: #fca5a5; margin-bottom: 6px; }
-    .error-head button { padding: 4px 10px; font-size: 0.75rem; }
-    .error-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
-      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; line-height: 1.45;
-      color: #fecaca; max-height: 340px; overflow: auto; }
     .outputs { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
     .out-item {
       display: flex;
@@ -113,6 +154,12 @@
       border-radius: 8px;
       font-size: 0.88rem;
     }
+    .error-box { margin-top: 10px; border: 1px solid #991b1b; background: #1f0a0a; border-radius: 8px; padding: 8px 10px; }
+    .error-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: #fca5a5; margin-bottom: 6px; }
+    .error-head button { padding: 4px 10px; font-size: 0.75rem; }
+    .error-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; line-height: 1.45;
+      color: #fecaca; max-height: 340px; overflow: auto; }
   </style>
 </head>
 <body>
@@ -125,9 +172,20 @@
       للدفعات الكبيرة والمستقرة استخدم نسخة <strong>Python CLI</strong> المحلية.
     </div>
 
-    <div class="row">
-      <input type="file" id="fileInput" accept="audio/*,video/mp4" />
-      <button id="sampleBtn" type="button">جرّب ملف تجريبي (10 ثوانٍ)</button>
+    <div class="drop-zone" id="dropZone">
+      <div class="row" style="margin: 0;">
+        <input type="file" id="fileInput" accept="audio/*,video/mp4" multiple />
+        <button id="sampleBtn" type="button">جرّب ملف تجريبي (10 ثوانٍ)</button>
+      </div>
+      <p class="drop-hint">اسحب ملفات صوتية هنا لإضافتها للقائمة، أو اختر أكثر من ملف من زر الاختيار. التحويل بيمشي ملف ورا ملف بالترتيب.</p>
+    </div>
+
+    <div class="queue">
+      <div class="queue-head">
+        <span>قائمة الملفات (<span id="queueCount">0</span>)</span>
+        <button id="clearQueueBtn" type="button">مسح القائمة</button>
+      </div>
+      <div id="queueList"></div>
     </div>
 
     <p style="margin: 8px 0 4px; color: #cbd5e1; font-size: 0.88rem;">
@@ -159,6 +217,7 @@
   </div>
 
   <script type="module">
+    const BUILD = "0.6.2-20261227T1845Z";
     const MAX_FILE_MB = 100;
     const PRESETS = [
       { id: "1_8", label: "1/8x (0.125x)", suffix: "0.125x", val: 1 / 8 },
@@ -173,15 +232,16 @@
       { id: "10", label: "10x", suffix: "10x", val: 10 },
     ];
 
-    const BUILD = "0.6.2-20261227T1819Z";
-
     let currentSpeed = 1;
-    let currentFile = null;
+    let queue = [];
     let ffmpegInstance = null;
     let exportedFiles = [];
+    let running = false;
+    let seq = 0;
 
     const player = document.getElementById("player");
     const fileInput = document.getElementById("fileInput");
+    const dropZone = document.getElementById("dropZone");
     const sampleBtn = document.getElementById("sampleBtn");
     const speedGrid = document.getElementById("speedGrid");
     const convertBtn = document.getElementById("convertBtn");
@@ -193,10 +253,13 @@
     const errorBox = document.getElementById("errorBox");
     const errorText = document.getElementById("errorText");
     const copyErrorBtn = document.getElementById("copyErrorBtn");
+    const queueList = document.getElementById("queueList");
+    const queueCount = document.getElementById("queueCount");
+    const clearQueueBtn = document.getElementById("clearQueueBtn");
 
     document.getElementById("buildLine").textContent =
-      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js`;
-    console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD}`);
+      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js | متعدد الملفات: نعم`;
+    console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD} | multi-file queue: on`);
 
     function rawErrorText(err) {
       if (!err) return "خطأ غير معروف";
@@ -278,21 +341,127 @@
       speedGrid.appendChild(wrap);
     });
 
-    function loadSelectedFile(file) {
+    function formatMb(bytes) {
+      return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+    }
+
+    function previewFile(file) {
       if (!file) return;
-      const sizeMb = file.size / (1024 * 1024);
-      if (sizeMb > MAX_FILE_MB) {
-        setStatus(`مرفوض: حجم الملف ${sizeMb.toFixed(1)} MB يتجاوز الحد الأقصى (${MAX_FILE_MB} MB).`, { error: true });
-        return;
-      }
-      currentFile = file;
       player.src = URL.createObjectURL(file);
       applySpeedToPlayer(currentSpeed);
-      setStatus(`تم تحميل: ${file.name} (${sizeMb.toFixed(2)} MB) — السرعة الحالية: ${currentSpeed}x`);
+    }
+
+    function renderQueue() {
+      queueCount.textContent = String(queue.length);
+      queueList.innerHTML = "";
+      queue.forEach((entry) => {
+        const row = document.createElement("div");
+        row.className = "q-item";
+        row.dataset.id = entry.id;
+
+        const main = document.createElement("div");
+        main.className = "q-main";
+        const name = document.createElement("span");
+        name.className = "q-name";
+        name.textContent = entry.file.name;
+        const meta = document.createElement("span");
+        meta.className = "q-meta";
+        meta.textContent = formatMb(entry.file.size);
+        main.appendChild(name);
+        main.appendChild(meta);
+
+        const status = document.createElement("span");
+        status.className = `q-status ${entry.status}`;
+        status.textContent = entry.note;
+        status.dataset.role = "status";
+
+        const remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "q-remove";
+        remove.title = `إزالة ${entry.file.name}`;
+        remove.textContent = "×";
+        remove.disabled = running;
+        remove.onclick = () => {
+          if (running) return;
+          queue = queue.filter((q) => q.id !== entry.id);
+          renderQueue();
+          if (!queue.length) {
+            setStatus("الحالة: بانتظار اختيار ملف...");
+          } else {
+            previewFile(queue[queue.length - 1].file);
+            setStatus(`القائمة فيها ${queue.length} ملف — آخر ملف للمعاينة: ${queue[queue.length - 1].file.name}`);
+          }
+        };
+
+        row.appendChild(main);
+        row.appendChild(status);
+        row.appendChild(remove);
+        queueList.appendChild(row);
+      });
+    }
+
+    function setEntryStatus(id, cls, note) {
+      const entry = queue.find((q) => q.id === id);
+      if (entry) {
+        entry.status = cls;
+        entry.note = note;
+      }
+      const row = queueList.querySelector(`.q-item[data-id="${id}"] [data-role="status"]`);
+      if (row) {
+        row.className = `q-status ${cls}`;
+        row.textContent = note;
+      }
+    }
+
+    function addFiles(fileList) {
+      const incoming = Array.from(fileList || []);
+      if (!incoming.length) return;
+      const rejected = [];
+      incoming.forEach((file) => {
+        const sizeMb = file.size / (1024 * 1024);
+        if (sizeMb > MAX_FILE_MB) {
+          rejected.push(`${file.name} (${sizeMb.toFixed(1)} MB)`);
+          return;
+        }
+        seq += 1;
+        queue.push({ id: `q${seq}`, file, status: "", note: "في الانتظار" });
+      });
+      renderQueue();
+      const last = queue[queue.length - 1];
+      if (last) previewFile(last.file);
+      if (rejected.length) {
+        setStatus(`مرفوض (يتجاوز ${MAX_FILE_MB} MB): ${rejected.join("، ")}`, { error: true });
+      } else {
+        setStatus(`تمت إضافة ${incoming.length} ملف — القائمة فيها ${queue.length} ملف.`);
+      }
     }
 
     fileInput.addEventListener("change", (e) => {
-      loadSelectedFile(e.target.files?.[0]);
+      addFiles(e.target.files);
+      fileInput.value = "";
+    });
+
+    ["dragenter", "dragover"].forEach((ev) => {
+      dropZone.addEventListener(ev, (e) => {
+        e.preventDefault();
+        dropZone.classList.add("dragging");
+      });
+    });
+    ["dragleave", "dragend"].forEach((ev) => {
+      dropZone.addEventListener(ev, () => dropZone.classList.remove("dragging"));
+    });
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragging");
+      if (running) return;
+      addFiles(e.dataTransfer?.files);
+    });
+
+    clearQueueBtn.addEventListener("click", () => {
+      if (running) return;
+      queue = [];
+      renderQueue();
+      setStatus("تم مسح القائمة. اختر ملفات جديدة.");
     });
 
     sampleBtn.addEventListener("click", async () => {
@@ -302,7 +471,7 @@
         if (!res.ok) throw new Error(`HTTP ${res.status} أثناء جلب assets/sample.mp3`);
         const blob = await res.blob();
         const file = new File([blob], "sample.mp3", { type: "audio/mpeg" });
-        loadSelectedFile(file);
+        addFiles([file]);
       } catch (err) {
         showError("فشل تحميل العينة التجريبية", err);
       }
@@ -355,9 +524,25 @@
       a.remove();
     }
 
+    function addOutputRow(url, name, size) {
+      exportedFiles.push({ url, name, size });
+      const item = document.createElement("div");
+      item.className = "out-item";
+      const label = document.createElement("span");
+      label.textContent = `${name} (${(size / 1024).toFixed(1)} KB)`;
+      const dl = document.createElement("button");
+      dl.type = "button";
+      dl.textContent = "تحميل";
+      dl.onclick = () => triggerDownload(url, name);
+      item.appendChild(label);
+      item.appendChild(dl);
+      outputs.appendChild(item);
+    }
+
     convertBtn.addEventListener("click", async () => {
-      if (!currentFile) {
-        setStatus("اختر ملفاً صوتياً أو اضغط زر الملف التجريبي أولاً.", { error: true });
+      if (running) return;
+      if (!queue.length) {
+        setStatus("أضف ملفاً واحداً على الأقل (اختيار ملفات أو سحبها) قبل التحويل.", { error: true });
         return;
       }
       const checkedIds = Array.from(speedGrid.querySelectorAll("input[type='checkbox']:checked")).map((c) => c.value);
@@ -367,58 +552,84 @@
         return;
       }
 
+      running = true;
       convertBtn.disabled = true;
+      clearQueueBtn.disabled = true;
       errorBox.hidden = true;
       errorText.textContent = "";
       outputs.innerHTML = "";
       downloadAllBtn.style.display = "none";
       exportedFiles = [];
+      queue.forEach((entry) => setEntryStatus(entry.id, "", "في الانتظار"));
+      renderQueue();
+
+      const totalJobs = queue.length * selectedPresets.length;
+      let jobIndex = 0;
+      let failures = 0;
 
       try {
         const ffmpeg = await ensureFFmpeg();
-        const inputBytes = new Uint8Array(await currentFile.arrayBuffer());
-        const inputExt = (currentFile.name.split(".").pop() || "mp3").toLowerCase();
-        const inName = `input.${inputExt}`;
-        const baseName = currentFile.name.replace(/\.[^.]+$/, "");
 
-        await ffmpeg.writeFile(inName, inputBytes);
+        for (let qi = 0; qi < queue.length; qi++) {
+          const entry = queue[qi];
+          setEntryStatus(entry.id, "busy", "جاري التحويل");
+          const inputExt = (entry.file.name.split(".").pop() || "mp3").toLowerCase();
+          const baseName = entry.file.name.replace(/\.[^.]+$/, "");
+          const inName = `input_${entry.id}.${inputExt}`;
+          let fileOk = 0;
 
-        for (let i = 0; i < selectedPresets.length; i++) {
-          const p = selectedPresets[i];
-          const outName = `${baseName}_${p.suffix}.mp3`;
-          setStatus(`جاري تحويل (${i + 1}/${selectedPresets.length}): ${p.label}...`, { loading: true });
+          try {
+            const inputBytes = new Uint8Array(await entry.file.arrayBuffer());
+            await ffmpeg.writeFile(inName, inputBytes);
 
-          const af = buildAtempoChain(p.val);
-          const args = ["-i", inName, "-vn"];
-          if (af) args.push("-af", af);
-          args.push("-c:a", "libmp3lame", "-q:a", "4", outName);
+            for (const p of selectedPresets) {
+              jobIndex += 1;
+              setStatus(
+                `جاري التحويل ${jobIndex} من ${totalJobs} — ${entry.file.name} (${p.label})`,
+                { loading: true }
+              );
+              const outName = `${baseName}_${p.suffix}.mp3`;
+              const af = buildAtempoChain(p.val);
+              const args = ["-i", inName, "-vn"];
+              if (af) args.push("-af", af);
+              args.push("-c:a", "libmp3lame", "-q:a", "4", outName);
 
-          await ffmpeg.exec(args);
-          const data = await ffmpeg.readFile(outName);
-          const blob = new Blob([data.buffer], { type: "audio/mpeg" });
-          const url = URL.createObjectURL(blob);
-          exportedFiles.push({ url, name: outName });
+              await ffmpeg.exec(args);
+              const data = await ffmpeg.readFile(outName);
+              const blob = new Blob([data.buffer], { type: "audio/mpeg" });
+              addOutputRow(URL.createObjectURL(blob), outName, blob.size);
+              await ffmpeg.deleteFile(outName);
+              fileOk += 1;
+            }
 
-          const item = document.createElement("div");
-          item.className = "out-item";
-          item.innerHTML = `<span>${outName} (${(blob.size / 1024).toFixed(1)} KB)</span>`;
-          const dl = document.createElement("button");
-          dl.type = "button";
-          dl.textContent = "تحميل";
-          dl.onclick = () => triggerDownload(url, outName);
-          item.appendChild(dl);
-          outputs.appendChild(item);
-
-          await ffmpeg.deleteFile(outName);
+            setEntryStatus(entry.id, "done", `تم (${fileOk} ملف)`);
+          } catch (err) {
+            failures += 1;
+            setEntryStatus(entry.id, "failed", "فشل");
+            showError(`فشل تحويل ${entry.file.name}`, err);
+            console.error(`[RBE ${BUILD}] per-file failure`, entry.file.name, err);
+          } finally {
+            try { await ffmpeg.deleteFile(inName); } catch (e) { /* الملف ممكن يكون ما اتكتبش */ }
+          }
         }
 
-        await ffmpeg.deleteFile(inName);
-        if (exportedFiles.length > 1) downloadAllBtn.style.display = "inline-block";
-        setStatus(`تم تحويل ${exportedFiles.length} ملف بنجاح.`);
+        if (exportedFiles.length) {
+          downloadAllBtn.style.display = "inline-block";
+        }
+        const okFiles = queue.length - failures;
+        setStatus(
+          failures
+            ? `تم تحويل ${exportedFiles.length} ملف من ${totalJobs} مهمة — فشل ${failures} ملف من ${queue.length}.`
+            : `تم تحويل ${exportedFiles.length} ملف بنجاح من ${queue.length} ملف (${totalJobs} مهمة).`
+        );
+        if (failures) statusBox.classList.add("error");
       } catch (err) {
         showError("فشل التحويل", err);
       } finally {
+        running = false;
         convertBtn.disabled = false;
+        clearQueueBtn.disabled = false;
+        renderQueue();
       }
     });
 
