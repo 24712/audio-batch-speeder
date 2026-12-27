@@ -261,7 +261,7 @@
   </div>
 
   <script type="module">
-    const BUILD = "0.6.2-20261227T1905Z";
+    const BUILD = "0.6.2-20261227T1909Z";
     const MAX_FILE_MB = 100;
     // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
     // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
@@ -419,7 +419,9 @@
 
     function formatSize(bytes) {
       if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+      const mb = bytes / (1024 * 1024);
+      if (mb >= 1) return `${mb.toFixed(1)} MB`;
+      return `${mb.toFixed(1)} MB (${Math.round(bytes / 1024)} KB)`;
     }
 
     function selectedSpeeds() {
