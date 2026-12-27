@@ -55,11 +55,17 @@ def run_engine(config: dict, config_path: Path, root_dir: Path) -> int:
     output_dir.mkdir(parents=True, exist_ok=True)
     logs_dir.mkdir(parents=True, exist_ok=True)
 
-    # فحص مساحة القرص الحرة
+    # فحص مساحة القرص الحرة قبل لمس أي ملف: رفض البدء لو المساحة أقل من المطلوب
     min_free_mb = float(config.get("safety", {}).get("min_free_space_mb", 500.0))
     ok_space, free_mb = check_free_disk_space(output_dir, min_free_mb)
     if not ok_space:
-        print(f"[تحذير] المساحة الحرة منخفضة: {free_mb:.1f} MB (المطلوب: {min_free_mb:.1f} MB).")
+        print(
+            f"[خطأ] المساحة الحرة غير كافية في {output_dir}: "
+            f"المتاح {free_mb / 1024:.2f} GB، المطلوب {min_free_mb / 1024:.2f} GB، "
+            f"الناقص {(min_free_mb - free_mb) / 1024:.2f} GB."
+        )
+        print("[إرشاد] فرّغ مساحة على القرص أو قلّل safety.min_free_space_mb في config.json ثم أعد التشغيل.")
+        return 1
 
     try:
         items = collect_items(
