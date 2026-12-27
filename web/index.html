@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Resona Batch Engine v0.7.1 — معاينة وتحويل محلي</title>
+  <title>Resona Batch Engine v0.7.2 — معاينة وتحويل محلي</title>
   <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232563eb'/%3E%3Ctext x='16' y='23' font-size='18' text-anchor='middle' fill='white'%3ER%3C/text%3E%3C/svg%3E" />
   <style>
     * { box-sizing: border-box; }
@@ -242,12 +242,20 @@
     .q-speed { flex-shrink: 0; display: flex; align-items: center; gap: 4px; }
     .q-speed input { width: 74px; padding: 4px 6px; font-size: 0.76rem; }
     .q-speed .tag { font-size: 0.68rem; color: #7dd3fc; font-family: ui-monospace, monospace; }
-    .q-play { flex-shrink: 0; width: 30px; height: 30px; padding: 0; font-size: 0.78rem; line-height: 1; }
-    .q-play.on { background: #1d4ed8; border-color: #60a5fa; }
-    .q-bar { flex: 1 1 100%; display: flex; align-items: center; gap: 6px; margin-top: 2px; }
-    .q-track { flex: 1; height: 4px; background: #1e293b; border-radius: 999px; overflow: hidden; min-width: 60px; }
-    .q-fill { height: 100%; width: 0%; background: #38bdf8; transition: width 0.15s linear; }
-    .q-time { font-size: 0.66rem; color: #94a3b8; font-family: ui-monospace, monospace; white-space: nowrap; }
+    /* مشغل المتصفح الأصلي لكل صف (زي v0.5) بمظهر غامق */
+    .q-audio {
+      flex: 1 1 100%;
+      width: 100%;
+      min-width: 0;
+      height: 34px;
+      margin-top: 4px;
+      color-scheme: dark;
+      border-radius: 999px;
+      background: #0b1220;
+    }
+    @supports not (color-scheme: dark) {
+      .q-audio { filter: invert(1) hue-rotate(180deg); }
+    }
     .panel table { table-layout: fixed; }
     .panel td, .panel th { overflow-wrap: anywhere; }
     @media (max-width: 430px) {
@@ -257,13 +265,13 @@
       .panel th, .panel td { padding: 3px 4px; }
       .panel td.num { white-space: normal; }
       .q-speed input { width: 62px; }
-      .q-time { font-size: 0.62rem; }
+      .q-audio { height: 32px; }
     }
   </style>
 </head>
 <body>
   <div class="card">
-    <h1>Resona Batch Engine (RBE) — v0.7.1</h1>
+    <h1>Resona Batch Engine (RBE) — v0.7.2</h1>
     <p class="build" id="buildLine">بناء الصفحة: ...</p>
 
     <div class="tabs" role="tablist" aria-label="أقسام التطبيق">
@@ -443,7 +451,7 @@
   </div>
 
   <script type="module">
-    const BUILD = "0.7.1-20261227T2155Z";
+    const BUILD = "0.7.2-20261227T2219Z";
     const MAX_FILE_MB = 100;
     // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
     // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
@@ -755,37 +763,6 @@
         status.textContent = entry.note;
         status.dataset.role = "status";
 
-        // مشغل صغير لكل ملف في القائمة (مستقل تماماً: أكتر من ملف يقدر يشتغل مع بعض)
-        const play = document.createElement("button");
-        play.type = "button";
-        play.className = "q-play";
-        play.title = `تشغيل/إيقاف معاينة ${entry.file.name}`;
-        play.textContent = entry.preview && !entry.preview.audio.paused ? "⏸" : "▶";
-        if (entry.preview && !entry.preview.audio.paused) play.classList.add("on");
-        play.onclick = () => togglePreview(entry);
-
-        const bar = document.createElement("div");
-        bar.className = "q-bar";
-        const track = document.createElement("div");
-        track.className = "q-track";
-        const fill = document.createElement("div");
-        fill.className = "q-fill";
-        track.appendChild(fill);
-        const time = document.createElement("span");
-        time.className = "q-time";
-        const pv = entry.preview;
-        const dur = pv && Number.isFinite(pv.audio.duration) ? pv.audio.duration : entry.duration || 0;
-        const pos = pv ? pv.audio.currentTime : 0;
-        time.textContent = `${fmtTime(pos)} / ${fmtTime(dur)}`;
-        fill.style.width = `${dur > 0 ? Math.min(100, (pos / dur) * 100) : 0}%`;
-        bar.appendChild(track);
-        bar.appendChild(time);
-        if (pv) {
-          pv.btn = play;
-          pv.fill = fill;
-          pv.time = time;
-        }
-
         const remove = document.createElement("button");
         remove.type = "button";
         remove.className = "q-remove";
@@ -806,73 +783,45 @@
           }
         };
 
-        row.appendChild(play);
         row.appendChild(main);
         row.appendChild(speedWrapFor(entry));
         row.appendChild(status);
         row.appendChild(remove);
-        row.appendChild(bar);
+        row.appendChild(previewElement(entry));
         queueList.appendChild(row);
-        if (entry.preview) updatePreviewRow(entry);
       });
     }
 
-    function updatePreviewRow(entry) {
-      const row = queueList.querySelector(`.q-item[data-id="${entry.id}"]`);
-      if (!row) return;
-      const p = entry.preview;
-      const btn = row.querySelector(".q-play");
-      const fill = row.querySelector(".q-fill");
-      const time = row.querySelector(".q-time");
-      const playing = Boolean(p && !p.audio.paused);
-      if (btn) {
-        btn.textContent = playing ? "⏸" : "▶";
-        btn.classList.toggle("on", playing);
-      }
-      const d = p && Number.isFinite(p.audio.duration) ? p.audio.duration : (entry.duration || 0);
-      const pos = p ? p.audio.currentTime : 0;
-      if (fill) fill.style.width = `${d > 0 ? Math.min(100, (pos / d) * 100) : 0}%`;
-      if (time) time.textContent = `${fmtTime(pos)} / ${fmtTime(d)}`;
-    }
-
-    // ----- معاينة مستقلة لكل ملف (تعمل بالسرعة المخصصة للملف أو سرعة الدفعة) -----
+    // ----- مشغل المتصفح الأصلي لكل ملف (زي v0.5): مستقل لكل صف، وممكن أكتر من ملف يشتغل مع بعض -----
     function previewRate(entry) {
       const s = entry.speedOverride ? entry.speedOverride.val : currentSpeed;
       return Math.min(16, Math.max(0.0625, s));
     }
 
-    function ensurePreview(entry) {
-      if (entry.preview) return entry.preview;
-      const audio = new Audio();
-      audio.preload = "metadata";
-      const url = URL.createObjectURL(entry.file);
-      audio.src = url;
-      audio.preservesPitch = true;
-      try { audio.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
-      const p = { audio, url };
-      audio.addEventListener("timeupdate", () => updatePreviewRow(entry));
-      audio.addEventListener("play", () => updatePreviewRow(entry));
-      audio.addEventListener("pause", () => updatePreviewRow(entry));
-      audio.addEventListener("loadedmetadata", () => updatePreviewRow(entry));
-      audio.addEventListener("ended", () => updatePreviewRow(entry));
-      entry.preview = p;
-      return p;
-    }
-
-    async function togglePreview(entry) {
-      const p = ensurePreview(entry);
-      if (!p.audio.paused) {
-        p.audio.pause();
-        return;
+    function previewElement(entry) {
+      let p = entry.preview;
+      if (!p) {
+        const audio = document.createElement("audio");
+        audio.className = "q-audio";
+        audio.controls = true;
+        audio.preload = "metadata";
+        audio.setAttribute("controlsList", "nodownload noplaybackrate");
+        const url = URL.createObjectURL(entry.file);
+        audio.src = url;
+        audio.preservesPitch = true;
+        try { audio.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
+        audio.addEventListener("play", () => {
+          audio.preservesPitch = true;
+          try { audio.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
+          setStatus(`معاينة ${entry.file.name} شغالة عند ${speedLabel(previewRate(entry))} — يمكن تشغيل أكتر من ملف في نفس الوقت.`);
+        });
+        audio.addEventListener("error", () => {
+          setStatus(`المتصفح مش قادر يشغّل ${entry.file.name} — حوّله لـ MP3 الأول أو استخدم ملف تاني.`, { error: true });
+        });
+        p = { audio, url };
+        entry.preview = p;
       }
-      p.audio.preservesPitch = true;
-      try { p.audio.playbackRate = previewRate(entry); } catch (e) { /* معدل غير مدعوم */ }
-      try {
-        await p.audio.play();
-        setStatus(`معاينة ${entry.file.name} شغالة عند ${speedLabel(previewRate(entry))} (يمكن تشغيل أكتر من ملف مع بعض).`);
-      } catch (err) {
-        setStatus(`تعذر تشغيل معاينة ${entry.file.name}: ${(err && err.message) || err}`, { error: true });
-      }
+      return p.audio;
     }
 
     function syncPreviewRate(entry) {
@@ -1300,6 +1249,8 @@
 
     // ----- قوائم التشغيل: صيغ + كشف تلقائي + فهرس Map -----
     const AUDIO_EXTS = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "wma", "mp4"]);
+    // الصيغ اللي المتصفح نفسه يقدر يفك تشفيرها (WMA مثلاً مقبول كمدخل للتحويل بس مش للتشغيل)
+    const BROWSER_PLAYABLE = new Set(["mp3", "wav", "m4a", "aac", "flac", "ogg", "opus", "mp4"]);
     const PL_KEY = "rbe.playlist.v1";
     const plListEl = document.getElementById("plList");
     const plSummaryEl = document.getElementById("plSummary");
@@ -1471,9 +1422,19 @@
           return;
         }
         const ext = extOf(baseNameOf(tr.path));
+        if (!ext) {
+          tr.status = "unsupported";
+          tr.note = "المسار مالوش امتداد معروف، فمش ممكن نعرف نوعه";
+          return;
+        }
         if (!AUDIO_EXTS.has(ext)) {
           tr.status = "unsupported";
-          tr.note = `امتداد غير مدعوم: .${ext || "?"}`;
+          tr.note = `الامتداد «.${ext}» مش صيغة صوت معروفة`;
+          return;
+        }
+        if (!BROWSER_PLAYABLE.has(ext)) {
+          tr.status = "unsupported";
+          tr.note = `المتصفح مش بيدعم تشغيل ملفات .${ext} — حوّلها لـ MP3 الأول`;
           return;
         }
         const hits = folderIndex.get(nfcLower(baseNameOf(tr.path))) || [];
@@ -1564,9 +1525,33 @@
       }
     }
 
+    async function readPlaylistText(file) {
+      const buf = new Uint8Array(await file.arrayBuffer());
+      // BOM صريح
+      if (buf[0] === 0xFF && buf[1] === 0xFE) return new TextDecoder("utf-16le").decode(buf);
+      if (buf[0] === 0xFE && buf[1] === 0xFF) return new TextDecoder("utf-16be").decode(buf);
+      const utf8 = new TextDecoder("utf-8", { fatal: false }).decode(buf);
+      const broken = (utf8.match(/\uFFFD/g) || []).length;
+      if (broken > 0) {
+        // ملفات Windows العربية بتتكتب غالباً Windows-1256
+        try {
+          const cp = new TextDecoder("windows-1256").decode(buf);
+          if ((cp.match(/\uFFFD/g) || []).length < broken) return cp;
+        } catch (e) { /* المتصفح مش بيدعم الترميز */ }
+      }
+      return utf8;
+    }
+
+    function friendlyError(err) {
+      const m = String((err && err.message) || err || "");
+      if (/parsererror|XML/i.test(m)) return "الملف تالف أو مش XML صالح";
+      if (/decode|NotSupported/i.test(m)) return "المتصفح مش قادر يقرأ الملف ده";
+      return "حصل خطأ غير متوقع أثناء قراءة الملف";
+    }
+
     async function loadPlaylistFile(file) {
       try {
-        const text = await file.text();
+        const text = await readPlaylistText(file);
         const fmt = sniffPlaylistFormat(text, file.name);
         const entries = parsePlaylistText(fmt, text, file.name);
         plName = file.name;
@@ -1586,6 +1571,7 @@
         }
       } catch (err) {
         showError(`فشل قراءة القائمة ${file.name}`, err);
+        setStatus(`فشل قراءة القائمة ${file.name}: ${friendlyError(err)}`, { error: true });
       }
     }
 
@@ -1601,22 +1587,24 @@
       document.getElementById("plFilesInput").value = "";
       if (!files.length) return;
       buildFolderIndex(files, { merge: true });
-      if (!plTracks.length) {
-        plName = "ملفات مختارة";
-        plTracks = files.map((f) => ({
+      if (!plName) plName = "ملفات مختارة";
+      const added = [];
+      files.forEach((f) => {
+        const track = {
           id: `t${++plSeq}`,
           path: f.name,
           title: f.name.replace(/\.[^.]+$/, ""),
           unsupportedReason: null,
           status: "", note: "", file: null,
-        }));
-      }
+        };
+        plTracks.push(track);
+        added.push(track);
+      });
       resolveTracks();
+      const firstReady = added.find((t) => t.status === "ready");
       setStatus(`تمت إضافة ${files.length} ملف للتشغيل — جاهز ${plCounts().ready} من ${plTracks.length}.`);
-      if (currentTrackIndex < 0) {
-        const idx = plTracks.findIndex((t) => t.status === "ready");
-        if (idx >= 0) playTrack(idx);
-      }
+      if (firstReady) playTrack(plTracks.indexOf(firstReady));
+      else setStatus(`تمت إضافة ${files.length} ملف، بس مفيش مسار جاهز للتشغيل — جرّب صيغة MP3 أو WAV.`, { error: true });
     });
 
     document.getElementById("folderBtn").addEventListener("click", () => folderInput.click());
