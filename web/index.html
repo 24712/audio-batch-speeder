@@ -94,6 +94,12 @@
     }
     .spinner.show { display: inline-block; }
     @keyframes spin { to { transform: rotate(360deg); } }
+    .error-box { margin-top: 10px; border: 1px solid #991b1b; background: #1f0a0a; border-radius: 8px; padding: 8px 10px; }
+    .error-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.78rem; color: #fca5a5; margin-bottom: 6px; }
+    .error-head button { padding: 4px 10px; font-size: 0.75rem; }
+    .error-box pre { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.76rem; line-height: 1.45;
+      color: #fecaca; max-height: 340px; overflow: auto; }
     .outputs { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
     .out-item {
       display: flex;
@@ -141,6 +147,14 @@
       <span id="statusText">الحالة: بانتظار اختيار ملف...</span>
     </div>
 
+    <div class="error-box" id="errorBox" hidden>
+      <div class="error-head">
+        <span>تفاصيل الخطأ (حدد النص أو استخدم زر النسخ)</span>
+        <button id="copyErrorBtn" type="button">نسخ</button>
+      </div>
+      <pre id="errorText"></pre>
+    </div>
+
     <div class="outputs" id="outputs"></div>
   </div>
 
@@ -159,7 +173,7 @@
       { id: "10", label: "10x", suffix: "10x", val: 10 },
     ];
 
-    const BUILD = "0.6.2-20261227T1816Z";
+    const BUILD = "0.6.2-20261227T1819Z";
 
     let currentSpeed = 1;
     let currentFile = null;
@@ -176,10 +190,46 @@
     const statusText = document.getElementById("statusText");
     const spinner = document.getElementById("spinner");
     const outputs = document.getElementById("outputs");
+    const errorBox = document.getElementById("errorBox");
+    const errorText = document.getElementById("errorText");
+    const copyErrorBtn = document.getElementById("copyErrorBtn");
 
     document.getElementById("buildLine").textContent =
       `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js`;
     console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD}`);
+
+    function rawErrorText(err) {
+      if (!err) return "خطأ غير معروف";
+      const head = [];
+      if (err.name) head.push(String(err.name));
+      if (err.message) head.push(String(err.message));
+      const first = head.length ? head.join(": ") : String(err);
+      return err && err.stack ? `${first}\n\n${err.stack}` : first;
+    }
+
+    function showError(prefix, err) {
+      const raw = rawErrorText(err);
+      errorText.textContent = `${prefix} [build ${BUILD}]\n\n${raw}`;
+      errorBox.hidden = false;
+      setStatus(`${prefix}: ${(err && err.message) || err}`, { error: true });
+      console.error(`[RBE ${BUILD}] ${prefix}`, err);
+    }
+
+    copyErrorBtn.addEventListener("click", async () => {
+      const text = errorText.textContent;
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const range = document.createRange();
+        range.selectNodeContents(errorText);
+        const sel = window.getSelection();
+        sel.removeAllRanges();
+        sel.addRange(range);
+        document.execCommand("copy");
+      }
+      copyErrorBtn.textContent = "تم النسخ";
+      setTimeout(() => { copyErrorBtn.textContent = "نسخ"; }, 2000);
+    });
 
     function setStatus(msg, { loading = false, error = false } = {}) {
       statusText.textContent = msg;
@@ -254,7 +304,7 @@
         const file = new File([blob], "sample.mp3", { type: "audio/mpeg" });
         loadSelectedFile(file);
       } catch (err) {
-        setStatus(`فشل تحميل العينة التجريبية: ${err.message}`, { error: true });
+        showError("فشل تحميل العينة التجريبية", err);
       }
     });
 
@@ -318,6 +368,8 @@
       }
 
       convertBtn.disabled = true;
+      errorBox.hidden = true;
+      errorText.textContent = "";
       outputs.innerHTML = "";
       downloadAllBtn.style.display = "none";
       exportedFiles = [];
@@ -364,7 +416,7 @@
         if (exportedFiles.length > 1) downloadAllBtn.style.display = "inline-block";
         setStatus(`تم تحويل ${exportedFiles.length} ملف بنجاح.`);
       } catch (err) {
-        setStatus(`فشل التحويل: ${err?.message || err}`, { error: true });
+        showError("فشل التحويل", err);
       } finally {
         convertBtn.disabled = false;
       }
