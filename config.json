@@ -1,0 +1,40 @@
+{
+  "version": "0.6.0",
+  "input_dir": "input",
+  "input_list_file": "",
+  "output_dir": "output",
+  "logs_dir": "logs",
+  "sort_by": "alpha_asc",
+  "allowed_extensions": [".mp3", ".wav", ".m4a", ".ogg", ".flac", ".mp4"],
+  "filter_extension": "",
+  "extract_video_audio": true,
+  "target_format": "auto",
+  "mode": "process",
+  "speeds": ["1/2", "1/1.5", "1", "2"],
+  "multi_export": false,
+  "silence": {
+    "min_silence_sec": 1.5,
+    "silence_thresh_db": -35.0,
+    "padding_sec": 0.15
+  },
+  "audio": {
+    "sample_rate": "auto",
+    "bitrate_or_depth": "auto",
+    "volume_db": 0.0
+  },
+  "naming": {
+    "pattern": "prefix_num",
+    "speed_position": "suffix"
+  },
+  "scheduling": {
+    "device_profile": "auto",
+    "large_file_mb": 150.0,
+    "max_concurrent_mb": 300.0,
+    "auto_retries": 2,
+    "retry_delay_sec": 1.0
+  },
+  "safety": {
+    "delete_partial_on_fail": true,
+    "min_free_space_mb": 500.0
+  }
+}
