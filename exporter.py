@@ -12,7 +12,7 @@ from filters import build_audio_filter_graph, build_codec_and_quality_args, form
 from scanner import MediaItem, adaptive_width
 from scheduler import SchedulePlan
 
-__version__ = "0.6.0"
+__version__ = "0.6.2"
 
 
 @dataclass

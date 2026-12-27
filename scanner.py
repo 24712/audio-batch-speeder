@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-__version__ = "0.6.0"
+__version__ = "0.6.2"
 
 VALID_SORTS = {
     "alpha_asc",

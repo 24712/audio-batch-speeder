@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-__version__ = "0.6.0"
+__version__ = "0.6.2"
 
 
 def parse_speed_token(token: str | int | float) -> float:

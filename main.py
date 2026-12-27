@@ -5,7 +5,7 @@ import shutil
 import sys
 from pathlib import Path
 
-__version__ = "0.6.0"
+__version__ = "0.6.2"
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT_DIR / "config.json"
@@ -14,16 +14,16 @@ OUTPUT_DIR = ROOT_DIR / "output"
 LOGS_DIR = ROOT_DIR / "logs"
 
 EXPECTED_VERSIONS: dict[str, str] = {
-    "main.py": "0.6.0",
-    "runner.py": "0.6.0",
-    "scanner.py": "0.6.0",
-    "filters.py": "0.6.0",
-    "scheduler.py": "0.6.0",
-    "exporter.py": "0.6.0",
+    "main.py": "0.6.2",
+    "runner.py": "0.6.2",
+    "scanner.py": "0.6.2",
+    "filters.py": "0.6.2",
+    "scheduler.py": "0.6.2",
+    "exporter.py": "0.6.2",
 }
 
 DEFAULT_CONFIG: dict = {
-    "version": "0.6.0",
+    "version": "0.6.2",
     "input_dir": "input",
     "input_list_file": "",
     "output_dir": "output",
