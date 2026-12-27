@@ -1,3 +1,6 @@
+# Resona Batch Engine — legacy script v0.1
+__version__ = "0.1"
+
 import subprocess
 import sys
 from pathlib import Path

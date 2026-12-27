@@ -1,3 +1,6 @@
+# Resona Batch Engine — legacy script v0.4
+__version__ = "0.4"
+
 import os
 import re
 import shutil
