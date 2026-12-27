@@ -1,11 +1,12 @@
 from __future__ import annotations
 
+import argparse
 import json
 import shutil
 import sys
 from pathlib import Path
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 
 ROOT_DIR = Path(__file__).resolve().parent
 CONFIG_PATH = ROOT_DIR / "config.json"
@@ -14,16 +15,17 @@ OUTPUT_DIR = ROOT_DIR / "output"
 LOGS_DIR = ROOT_DIR / "logs"
 
 EXPECTED_VERSIONS: dict[str, str] = {
-    "main.py": "0.6.2",
-    "runner.py": "0.6.2",
-    "scanner.py": "0.6.2",
-    "filters.py": "0.6.2",
-    "scheduler.py": "0.6.2",
-    "exporter.py": "0.6.2",
+    "main.py": "0.7.0",
+    "runner.py": "0.7.0",
+    "scanner.py": "0.7.0",
+    "filters.py": "0.7.0",
+    "scheduler.py": "0.7.0",
+    "exporter.py": "0.7.0",
+    "playlist.py": "0.7.0",
 }
 
 DEFAULT_CONFIG: dict = {
-    "version": "0.6.2",
+    "version": "0.7.0",
     "input_dir": "input",
     "input_list_file": "",
     "output_dir": "output",
@@ -61,6 +63,7 @@ DEFAULT_CONFIG: dict = {
         "delete_partial_on_fail": True,
         "min_free_space_mb": 500.0,
     },
+    "output_zip": False,
 }
 
 
@@ -115,7 +118,20 @@ def check_ffmpeg() -> bool:
     return shutil.which("ffmpeg") is not None
 
 
-def main() -> int:
+def parse_args(argv: list[str] | None = None) -> argparse.Namespace:
+    parser = argparse.ArgumentParser(
+        prog="main.py",
+        description="Resona Batch Engine — تحويل دفعات صوتية عبر FFmpeg.",
+    )
+    parser.add_argument("--playlist", metavar="FILE", help="ملف قائمة تشغيل (m3u/m3u8/pls/xspf/wpl/asx/txt/cue) بدل مجلد الإدخال.")
+    parser.add_argument("--zip", action="store_true", help="تجميع النواتج الناجحة في ملف zip داخل مجلد الإخراج.")
+    parser.add_argument("--retry-failed", action="store_true", help="إعادة تشغيل الملفات الفاشلة فقط حسب آخر تقرير.")
+    parser.add_argument("--non-interactive", action="store_true", help="تخطي القائمة التفاعلية واستخدام الإعدادات كما هي.")
+    return parser.parse_args(argv)
+
+
+def main(argv: list[str] | None = None) -> int:
+    args = parse_args(argv)
     print(f"=== Resona Batch Engine (RBE) v{__version__} ===")
     ensure_directories()
     config = ensure_config()
@@ -132,7 +148,24 @@ def main() -> int:
 
     # استدعاء runner عند الحاجة فقط بعد اجتياز جميع فحوصات البداية
     from runner import run_engine
-    return run_engine(config=config, config_path=CONFIG_PATH, root_dir=ROOT_DIR)
+    kwargs = dict(
+        config=config,
+        config_path=CONFIG_PATH,
+        root_dir=ROOT_DIR,
+        playlist_path=args.playlist,
+        zip_output=True if args.zip else None,
+        retry_failed=args.retry_failed,
+    )
+    if args.non_interactive:
+        import builtins
+
+        real_input = builtins.input
+        builtins.input = lambda *_a, **_k: "1"
+        try:
+            return run_engine(**kwargs)
+        finally:
+            builtins.input = real_input
+    return run_engine(**kwargs)
 
 
 if __name__ == "__main__":

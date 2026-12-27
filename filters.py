@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 
 
 def parse_speed_token(token: str | int | float) -> float:
@@ -129,3 +129,42 @@ def build_codec_and_quality_args(target_ext: str, audio_cfg: dict) -> list[str]:
     elif ext == ".flac":
         args.extend(["-c:a", "flac"])
     return args
+
+
+def parse_speed_token_open(token: str | int | float, warn_above: float = 10.0) -> tuple[float, str | None]:
+    """
+    يقبل أي عدد موجب: صحيح (2, 10, 1024)، عشري (0.5, 1.35)، أو كسر (1/2, 1/1.5).
+    يرفض الصفر، السالب، الحروف، أو القسمة على صفر.
+    يعيد: (السرعة العشرية, رسالة تحذير اختيارية للسرعات العالية جداً).
+    """
+    raw = str(token).strip().lower().removesuffix("x").strip()
+    if not raw:
+        raise ValueError("قيمة السرعة فارغة.")
+
+    if "/" in raw:
+        parts = raw.split("/")
+        if len(parts) != 2:
+            raise ValueError(f"صيغة كسر غير صحيحة: '{token}'. مثال: 1/2 أو 1/1.5")
+        try:
+            num = float(parts[0].strip())
+            den = float(parts[1].strip())
+        except ValueError:
+            raise ValueError(f"الكسر يجب أن يحتوي على أرقام فقط: '{token}'")
+        if num <= 0 or den <= 0:
+            raise ValueError(f"البسط والمقام يجب أن يكونا أكبر من الصفر: '{token}'")
+        speed = num / den
+    else:
+        try:
+            speed = float(raw)
+        except ValueError:
+            raise ValueError(f"إدخال سرعة غير صالح: '{token}'. أدخل رقماً أو كسراً.")
+        if speed <= 0:
+            raise ValueError(f"السرعة يجب أن تكون أكبر من الصفر: '{token}'")
+
+    warning = None
+    if speed > warn_above or speed < 0.125:
+        warning = (
+            f"تنبيه: السرعة {speed:.4g}x خارج النطاق المعتاد (0.125x..{warn_above:g}x) "
+            "وقد تضغط الترددات بشدة أو تخرج الصوت عن النطاق المسموع."
+        )
+    return speed, warning

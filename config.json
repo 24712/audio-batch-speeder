@@ -1,5 +1,5 @@
 {
-  "version": "0.6.2",
+  "version": "0.7.0",
   "input_dir": "input",
   "input_list_file": "",
   "output_dir": "output",
@@ -36,5 +36,6 @@
   "safety": {
     "delete_partial_on_fail": true,
     "min_free_space_mb": 500.0
-  }
+  },
+  "output_zip": false
 }

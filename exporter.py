@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import shutil
 import subprocess
+import zipfile
 import time
 from concurrent.futures import FIRST_COMPLETED, Future, ThreadPoolExecutor, wait
 from dataclasses import dataclass
@@ -12,7 +13,7 @@ from filters import build_audio_filter_graph, build_codec_and_quality_args, form
 from scanner import MediaItem, adaptive_width
 from scheduler import SchedulePlan
 
-__version__ = "0.6.2"
+__version__ = "0.7.0"
 
 
 @dataclass
@@ -33,6 +34,7 @@ class TaskResult:
     attempts: int
     elapsed_sec: float
     error_message: str = ""
+    status: str = "ok"
 
 
 def resolve_target_extension(item_ext: str, target_format: str) -> str:
@@ -119,7 +121,7 @@ def run_single_job(job: TaskJob, config: dict) -> TaskResult:
         if attempt <= retries:
             time.sleep(retry_delay)
 
-    return TaskResult(job, False, retries + 1, time.perf_counter() - start_all, last_err)
+    return TaskResult(job, False, retries + 1, time.perf_counter() - start_all, last_err, status="failed")
 
 
 def execute_jobs_with_budget(
@@ -127,6 +129,7 @@ def execute_jobs_with_budget(
     config: dict,
     plan: SchedulePlan,
     logs_dir: Path,
+    extra_rows: list[tuple[str, str]] | None = None,
 ) -> tuple[list[TaskResult], Path]:
     """ينفذ المهام مع احترام ميزانية الحجم المتزامن ووضع Drain & Solo للملفات الكبيرة."""
     results: list[TaskResult] = []
@@ -172,11 +175,29 @@ def execute_jobs_with_budget(
                     status = "نجح" if res.success else "فشل"
                     print(f"[{status}] {j.item.path.name} -> {j.output_path.name} ({res.elapsed_sec:.2f}s, محاولات: {res.attempts})")
 
-    report_path = write_report(results, plan, logs_dir)
+    report_path = write_report(results, plan, logs_dir, extra_rows=extra_rows)
     return results, report_path
 
 
-def write_report(results: list[TaskResult], plan: SchedulePlan, logs_dir: Path) -> Path:
+def zip_outputs(results: list[TaskResult], output_dir: Path) -> Path | None:
+    """يجمع النواتج الناجحة في ملف zip واحد بعد انتهاء الدفعة."""
+    ok = [r for r in results if r.success and r.job.output_path.exists()]
+    if not ok:
+        return None
+    ts = datetime.now().strftime("%Y%m%d_%H%M%S")
+    archive = output_dir / f"resona_batch_{ts}.zip"
+    with zipfile.ZipFile(archive, "w", compression=zipfile.ZIP_DEFLATED) as zf:
+        for res in ok:
+            zf.write(res.job.output_path, arcname=res.job.output_path.name)
+    return archive
+
+
+def write_report(
+    results: list[TaskResult],
+    plan: SchedulePlan,
+    logs_dir: Path,
+    extra_rows: list[tuple[str, str]] | None = None,
+) -> Path:
     logs_dir.mkdir(parents=True, exist_ok=True)
     ts = datetime.now().strftime("%Y%m%d_%H%M%S")
     report_path = logs_dir / f"report_{ts}.txt"
@@ -193,10 +214,17 @@ def write_report(results: list[TaskResult], plan: SchedulePlan, logs_dir: Path) 
     ]
     for r in results:
         state = "OK" if r.success else "FAIL"
-        line = f"[{state}] {r.job.item.path.name} -> {r.job.output_path.name} | {r.elapsed_sec:.2f}s | attempts={r.attempts}"
+        status = r.status if r.success else (r.status or "failed")
+        line = (
+            f"[{state}] status={status} {r.job.item.path.name} -> {r.job.output_path.name} "
+            f"| {r.elapsed_sec:.2f}s | attempts={r.attempts}"
+        )
         if r.error_message:
             line += f" | error={r.error_message}"
         lines.append(line)
+
+    for status, detail in (extra_rows or []):
+        lines.append(f"[SKIP] status={status} {detail}")
 
     report_path.write_text("\n".join(lines) + "\n", encoding="utf-8")
     return report_path
