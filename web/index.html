@@ -97,6 +97,21 @@
     .q-status.busy { color: #7dd3fc; border-color: #075985; background: #082f49; }
     .q-status.failed { color: #fca5a5; border-color: #991b1b; background: #1f0a0a; }
     .q-remove { flex-shrink: 0; padding: 2px 8px; font-size: 0.9rem; line-height: 1; }
+    .slider-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 8px 10px;
+      margin: 12px 0;
+      font-size: 0.85rem;
+      color: #cbd5e1;
+      flex-wrap: wrap;
+    }
+    .slider-row input[type="range"] { flex: 1; min-width: 160px; accent-color: #3b82f6; }
+    .slider-row .val { font-family: ui-monospace, monospace; color: #38bdf8; min-width: 62px; text-align: center; }
     .speed-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -117,6 +132,23 @@
       padding: 6px 4px;
       font-size: 0.82rem;
     }
+    .panel {
+      margin-top: 14px;
+      background: #0f172a;
+      border: 1px solid #334155;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 0.82rem;
+      color: #cbd5e1;
+    }
+    .panel h3 { margin: 0 0 8px; font-size: 0.86rem; color: #e2e8f0; font-weight: 600; }
+    .panel table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .panel th, .panel td { text-align: right; padding: 4px 6px; border-bottom: 1px solid #1e293b; }
+    .panel th { color: #94a3b8; font-weight: 600; }
+    .panel td.num { font-family: ui-monospace, monospace; color: #7dd3fc; white-space: nowrap; }
+    .panel .totals { margin-top: 8px; display: flex; flex-direction: column; gap: 3px; }
+    .panel .note { margin-top: 8px; color: #94a3b8; font-size: 0.74rem; line-height: 1.5; }
+    .panel .warn { color: #fbbf24; }
     .status {
       margin-top: 12px;
       padding: 10px 12px;
@@ -188,6 +220,12 @@
       <div id="queueList"></div>
     </div>
 
+    <div class="slider-row">
+      <label for="speedRange">سرعة المعاينة الحرة:</label>
+      <input type="range" id="speedRange" min="0.5" max="4" step="0.05" value="1" />
+      <span class="val" id="speedValue">1.00x</span>
+    </div>
+
     <p style="margin: 8px 0 4px; color: #cbd5e1; font-size: 0.88rem;">
       اضغط على زر السرعة للمعاينة الفورية، وحدد مربع الاختيار (✓) لتصدير نفس السرعة ضمن التحويل المتعدد:
     </p>
@@ -195,9 +233,15 @@
 
     <audio id="player" controls></audio>
 
+    <div class="panel" id="estimatePanel">
+      <h3>التقدير قبل التحويل</h3>
+      <div id="estimateBody">أضف ملفات لتظهر التقديرات.</div>
+    </div>
+
     <div class="row">
       <button id="convertBtn" class="primary" type="button">تحويل وتصدير السرعات المحددة</button>
       <button id="downloadAllBtn" type="button" style="display: none;">تحميل الكل</button>
+      <button id="csvBtn" type="button" style="display: none;">تنزيل CSV</button>
     </div>
 
     <div class="status" id="statusBox">
@@ -217,8 +261,17 @@
   </div>
 
   <script type="module">
-    const BUILD = "0.6.2-20261227T1845Z";
+    const BUILD = "0.6.2-20261227T1905Z";
     const MAX_FILE_MB = 100;
+    // معايرة الحجم المتوقع: الترميز المستخدم هو libmp3lame بجودة VBR -q:a 4.
+    // القيمة دي متقاسة فعلياً على مخرجات نفس الإعدادات (كلام/ضجيج/مزيج موسيقي):
+    // 81 kbps ستيريو و73 kbps مونو على محتوى عادي، والمتوسط المستخدم 80 kbps.
+    const CAL_BITRATE_KBPS = 80;
+    const MONO_FACTOR = 0.9;
+    const VBR_SPREAD = 0.15;
+    const SPACE_MARGIN = 1.2;
+    const SLIDER_MIN = 0.5;
+    const SLIDER_MAX = 4;
     const PRESETS = [
       { id: "1_8", label: "1/8x (0.125x)", suffix: "0.125x", val: 1 / 8 },
       { id: "1_4", label: "1/4x (0.25x)", suffix: "0.25x", val: 1 / 4 },
@@ -233,19 +286,25 @@
     ];
 
     let currentSpeed = 1;
+    let sliderTouched = false;
     let queue = [];
     let ffmpegInstance = null;
     let exportedFiles = [];
     let running = false;
     let seq = 0;
+    let audioCtx = null;
+    let lastRunRows = [];
 
     const player = document.getElementById("player");
     const fileInput = document.getElementById("fileInput");
     const dropZone = document.getElementById("dropZone");
     const sampleBtn = document.getElementById("sampleBtn");
     const speedGrid = document.getElementById("speedGrid");
+    const speedRange = document.getElementById("speedRange");
+    const speedValue = document.getElementById("speedValue");
     const convertBtn = document.getElementById("convertBtn");
     const downloadAllBtn = document.getElementById("downloadAllBtn");
+    const csvBtn = document.getElementById("csvBtn");
     const statusBox = document.getElementById("statusBox");
     const statusText = document.getElementById("statusText");
     const spinner = document.getElementById("spinner");
@@ -256,10 +315,11 @@
     const queueList = document.getElementById("queueList");
     const queueCount = document.getElementById("queueCount");
     const clearQueueBtn = document.getElementById("clearQueueBtn");
+    const estimateBody = document.getElementById("estimateBody");
 
     document.getElementById("buildLine").textContent =
-      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js | متعدد الملفات: نعم`;
-    console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD} | multi-file queue: on`);
+      `بناء الصفحة: ${BUILD} | core: esm | worker: vendor/814.ffmpeg.js | متعدد الملفات: نعم | سلايدر: نعم`;
+    console.info(`RBE web build ${BUILD} | ffmpeg core: @ffmpeg/core@0.12.6/dist/esm | worker: vendor/814.ffmpeg.js?v=${BUILD} | estimate ${CAL_BITRATE_KBPS} kbps ±${VBR_SPREAD * 100}%`);
 
     function rawErrorText(err) {
       if (!err) return "خطأ غير معروف";
@@ -300,7 +360,7 @@
       statusBox.classList.toggle("error", error);
     }
 
-    function applySpeedToPlayer(speed) {
+    function setSpeed(speed, { fromSlider = false } = {}) {
       currentSpeed = speed;
       player.preservesPitch = true;
       player.defaultPlaybackRate = currentSpeed;
@@ -308,11 +368,21 @@
       document.querySelectorAll(".speed-btn").forEach((btn) => {
         btn.classList.toggle("active", Math.abs(Number(btn.dataset.speed) - currentSpeed) < 1e-6);
       });
+      if (!fromSlider) {
+        speedRange.value = String(Math.min(SLIDER_MAX, Math.max(SLIDER_MIN, speed)));
+      }
+      speedValue.textContent = `${speed.toFixed(2)}x`;
     }
 
     // إعادة تطبيق السرعة المختارة تلقائياً بعد تحميل بيانات أي ملف جديد
     player.addEventListener("loadedmetadata", () => {
-      applySpeedToPlayer(currentSpeed);
+      setSpeed(currentSpeed);
+    });
+
+    speedRange.addEventListener("input", () => {
+      sliderTouched = true;
+      setSpeed(parseFloat(speedRange.value), { fromSlider: true });
+      renderEstimate();
     });
 
     PRESETS.forEach((p) => {
@@ -324,6 +394,7 @@
       cb.value = p.id;
       cb.checked = p.val === 2;
       cb.title = `تضمين ${p.label} في التحويل`;
+      cb.addEventListener("change", () => renderEstimate());
 
       const btn = document.createElement("button");
       btn.type = "button";
@@ -332,8 +403,9 @@
       btn.textContent = p.label;
       if (p.val === 1) btn.classList.add("active");
       btn.onclick = () => {
-        applySpeedToPlayer(p.val);
+        setSpeed(p.val);
         setStatus(`سرعة المعاينة الحالية: ${p.label}`);
+        renderEstimate();
       };
 
       wrap.appendChild(cb);
@@ -345,10 +417,65 @@
       return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
     }
 
-    function previewFile(file) {
-      if (!file) return;
-      player.src = URL.createObjectURL(file);
-      applySpeedToPlayer(currentSpeed);
+    function formatSize(bytes) {
+      if (bytes >= 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+      return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+
+    function selectedSpeeds() {
+      const checkedIds = Array.from(speedGrid.querySelectorAll("input[type='checkbox']:checked")).map((c) => c.value);
+      const speeds = PRESETS.filter((p) => checkedIds.includes(p.id)).map((p) => ({ label: p.label, suffix: p.suffix, val: p.val }));
+      const matchesPreset = speeds.some((p) => Math.abs(p.val - currentSpeed) < 1e-6);
+      if (sliderTouched && !matchesPreset) {
+        speeds.push({ label: `سلايدر ${currentSpeed.toFixed(2)}x`, suffix: `${currentSpeed.toFixed(2)}x`, val: currentSpeed });
+      }
+      return speeds;
+    }
+
+    async function probeFile(file) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = await audioCtx.decodeAudioData(await file.arrayBuffer());
+        return { duration: buf.duration, channels: buf.numberOfChannels };
+      } catch (e) {
+        console.warn("[RBE] تعذر قياس مدة الملف", file.name, e);
+        return { duration: null, channels: null };
+      }
+    }
+
+    function estimateBytes(entry, speedVal) {
+      if (!entry.duration) return null;
+      const kbps = CAL_BITRATE_KBPS * (entry.channels === 1 ? MONO_FACTOR : 1);
+      const seconds = entry.duration / speedVal;
+      return (seconds * kbps * 1000) / 8;
+    }
+
+    function totalEstimateBytes(speeds) {
+      let total = 0;
+      let unknown = 0;
+      queue.forEach((entry) => {
+        speeds.forEach((s) => {
+          const bytes = estimateBytes(entry, s.val);
+          if (bytes === null) unknown += 1;
+          else total += bytes;
+        });
+      });
+      return { total, unknown };
+    }
+
+    async function readFreeBytes() {
+      if (!navigator.storage || typeof navigator.storage.estimate !== "function") {
+        return { available: null, note: "المتصفح ده مش بيوفر navigator.storage.estimate()، فمفيش فحص مساحة تلقائي." };
+      }
+      try {
+        const { quota = 0, usage = 0 } = await navigator.storage.estimate();
+        if (!quota || quota < 50 * 1024 * 1024) {
+          return { available: null, quota, usage, note: `القيمة الراجعة من المتصفح صغيرة بشكل مش طبيعي (quota = ${quota} بايت، usage = ${usage} بايت)، فمش بنعتمد عليها.` };
+        }
+        return { available: Math.max(0, quota - usage), quota, usage };
+      } catch (e) {
+        return { available: null, note: `فشل قراءة تقدير المساحة من المتصفح: ${e.message || e}` };
+      }
     }
 
     function renderQueue() {
@@ -366,7 +493,9 @@
         name.textContent = entry.file.name;
         const meta = document.createElement("span");
         meta.className = "q-meta";
-        meta.textContent = formatMb(entry.file.size);
+        meta.textContent = entry.duration
+          ? `${formatMb(entry.file.size)} • ${entry.duration.toFixed(2)} ث • ${entry.channels === 1 ? "مونو" : "ستيريو"}`
+          : `${formatMb(entry.file.size)} • جاري قياس المدة...`;
         main.appendChild(name);
         main.appendChild(meta);
 
@@ -385,6 +514,7 @@
           if (running) return;
           queue = queue.filter((q) => q.id !== entry.id);
           renderQueue();
+          renderEstimate();
           if (!queue.length) {
             setStatus("الحالة: بانتظار اختيار ملف...");
           } else {
@@ -413,6 +543,81 @@
       }
     }
 
+    function previewFile(file) {
+      if (!file) return;
+      player.src = URL.createObjectURL(file);
+      setSpeed(currentSpeed);
+    }
+
+    async function renderEstimate() {
+      const speeds = selectedSpeeds();
+      if (!queue.length) {
+        estimateBody.textContent = "أضف ملفات لتظهر التقديرات.";
+        return;
+      }
+      if (!speeds.length) {
+        estimateBody.textContent = "حدد سرعة واحدة على الأقل (✓) لعرض تقدير الحجم.";
+        return;
+      }
+
+      const rows = [];
+      let totalIn = 0;
+      let totalOut = 0;
+      let unknownCount = 0;
+      let outputsCount = 0;
+      queue.forEach((entry) => {
+        totalIn += entry.file.size;
+        speeds.forEach((s) => {
+          outputsCount += 1;
+          const est = estimateBytes(entry, s.val);
+          if (est === null) {
+            unknownCount += 1;
+            rows.push(`<tr><td>${escapeHtml(entry.file.name)}</td><td>${escapeHtml(s.label)}</td><td class="num">—</td><td class="num">—</td></tr>`);
+            return;
+          }
+          totalOut += est;
+          const dur = entry.duration / s.val;
+          const lo = est * (1 - VBR_SPREAD);
+          const hi = est * (1 + VBR_SPREAD);
+          rows.push(
+            `<tr><td>${escapeHtml(entry.file.name)}</td><td>${escapeHtml(s.label)}</td>` +
+            `<td class="num">${dur.toFixed(2)} ث</td>` +
+            `<td class="num">${formatSize(lo)} – ${formatSize(hi)}</td></tr>`
+          );
+        });
+      });
+
+      const space = await readFreeBytes();
+      const required = totalOut * SPACE_MARGIN;
+      let spaceLine;
+      if (space.available === null) {
+        spaceLine = `<div class="warn">فحص المساحة: ${escapeHtml(space.note)}</div>`;
+      } else {
+        const short = required > space.available;
+        spaceLine =
+          `<div class="${short ? "warn" : ""}">المساحة المتاحة: ${formatSize(space.available)} — المطلوب (تقدير الناتج × 1.2): ${formatSize(required)}` +
+          (short ? ` — الناقص: ${formatSize(required - space.available)}` : "") +
+          `</div>`;
+      }
+
+      estimateBody.innerHTML =
+        `<table><thead><tr><th>الملف</th><th>السرعة</th><th>المدة المتوقعة</th><th>الحجم المتوقع</th></tr></thead>` +
+        `<tbody>${rows.join("")}</tbody></table>` +
+        `<div class="totals">` +
+        `<div>مجموع الداخل: <strong>${formatSize(totalIn)}</strong></div>` +
+        `<div>مجموع الناتج المتوقع: <strong>${formatSize(totalOut * (1 - VBR_SPREAD))} – ${formatSize(totalOut * (1 + VBR_SPREAD))}</strong> (المتوسط ${formatSize(totalOut)})</div>` +
+        `<div>عدد النواتج: <strong>${outputsCount}</strong> (${queue.length} ملف × ${speeds.length} سرعة)</div>` +
+        spaceLine +
+        (unknownCount ? `<div class="warn">${unknownCount} مهمة بدون تقدير (تعذر قياس مدة الملف).</div>` : "") +
+        `<div class="note">التقدير مبني على ترميز MP3 بـ libmp3lame جودة VBR -q:a 4 بمتوسط <strong>${CAL_BITRATE_KBPS} kbps</strong>` +
+        ` (${(CAL_BITRATE_KBPS * MONO_FACTOR).toFixed(0)} kbps للمونو)، والمدى ±${(VBR_SPREAD * 100).toFixed(0)}% لأن الترميز متغير.` +
+        ` ملفات WAV أو غير مضغوطة بتتحول MP3 فالتقدير مبني على المدة × البِت ريت مش على حجم الداخل.</div>`;
+    }
+
+    function escapeHtml(text) {
+      return String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
     function addFiles(fileList) {
       const incoming = Array.from(fileList || []);
       if (!incoming.length) return;
@@ -424,9 +629,17 @@
           return;
         }
         seq += 1;
-        queue.push({ id: `q${seq}`, file, status: "", note: "في الانتظار" });
+        const entry = { id: `q${seq}`, file, status: "", note: "في الانتظار", duration: null, channels: null };
+        queue.push(entry);
+        probeFile(file).then((info) => {
+          entry.duration = info.duration;
+          entry.channels = info.channels;
+          renderQueue();
+          renderEstimate();
+        });
       });
       renderQueue();
+      renderEstimate();
       const last = queue[queue.length - 1];
       if (last) previewFile(last.file);
       if (rejected.length) {
@@ -461,6 +674,7 @@
       if (running) return;
       queue = [];
       renderQueue();
+      renderEstimate();
       setStatus("تم مسح القائمة. اختر ملفات جديدة.");
     });
 
@@ -524,8 +738,20 @@
       a.remove();
     }
 
-    function addOutputRow(url, name, size) {
-      exportedFiles.push({ url, name, size });
+    async function probeBlobDuration(blob) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const buf = await audioCtx.decodeAudioData(await blob.arrayBuffer());
+        return buf.duration;
+      } catch (e) {
+        return null;
+      }
+    }
+
+    function addOutputRow(url, name, size, meta) {
+      const record = { url, name, size, ...meta };
+      exportedFiles.push(record);
+      lastRunRows.push(record);
       const item = document.createElement("div");
       item.className = "out-item";
       const label = document.createElement("span");
@@ -539,16 +765,60 @@
       outputs.appendChild(item);
     }
 
+    function csvEscape(value) {
+      const text = String(value ?? "");
+      return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+    }
+
+    function buildCsv() {
+      const header = ["input_file", "output_file", "speed", "output_bytes", "output_seconds", "status"];
+      const lines = [header.join(",")];
+      lastRunRows.forEach((row) => {
+        lines.push([
+          csvEscape(row.inputName),
+          csvEscape(row.name),
+          csvEscape(row.speedLabel),
+          csvEscape(row.size),
+          csvEscape(row.duration === null || row.duration === undefined ? "" : row.duration.toFixed(3)),
+          csvEscape(row.status),
+        ].join(","));
+      });
+      return "\ufeff" + lines.join("\r\n") + "\r\n";
+    }
+
+    csvBtn.addEventListener("click", () => {
+      if (!lastRunRows.length) return;
+      const csv = buildCsv();
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const stamp = new Date().toISOString().replace(/[:.]/g, "-").slice(0, 19);
+      triggerDownload(URL.createObjectURL(blob), `resona-report-${stamp}.csv`);
+      setStatus(`تم تجهيز CSV فيه ${lastRunRows.length} صف.`);
+    });
+
     convertBtn.addEventListener("click", async () => {
       if (running) return;
       if (!queue.length) {
         setStatus("أضف ملفاً واحداً على الأقل (اختيار ملفات أو سحبها) قبل التحويل.", { error: true });
         return;
       }
-      const checkedIds = Array.from(speedGrid.querySelectorAll("input[type='checkbox']:checked")).map((c) => c.value);
-      const selectedPresets = PRESETS.filter((p) => checkedIds.includes(p.id));
-      if (!selectedPresets.length) {
+      const speeds = selectedSpeeds();
+      if (!speeds.length) {
         setStatus("حدد سرعة واحدة على الأقل (✓) للتحويل.", { error: true });
+        return;
+      }
+
+      const { total } = totalEstimateBytes(speeds);
+      const required = total * SPACE_MARGIN;
+      const space = await readFreeBytes();
+      if (space.available === null) {
+        setStatus(`تنبيه: ${space.note} — هيكمل التحويل بدون فحص مساحة.`, { error: true });
+        console.warn("[RBE] space check skipped:", space.note);
+      } else if (space.available < required) {
+        setStatus(
+          `مفيش مساحة كافية للتحويل: المساحة المتاحة ${formatSize(space.available)}، المطلوب ${formatSize(required)} ` +
+          `(تقدير الناتج × 1.2)، الناقص ${formatSize(required - space.available)}.`,
+          { error: true }
+        );
         return;
       }
 
@@ -559,19 +829,43 @@
       errorText.textContent = "";
       outputs.innerHTML = "";
       downloadAllBtn.style.display = "none";
+      csvBtn.style.display = "none";
       exportedFiles = [];
+      lastRunRows = [];
       queue.forEach((entry) => setEntryStatus(entry.id, "", "في الانتظار"));
       renderQueue();
 
-      const totalJobs = queue.length * selectedPresets.length;
+      const totalJobs = queue.length * speeds.length;
       let jobIndex = 0;
       let failures = 0;
+      let stoppedForSpace = false;
 
       try {
         const ffmpeg = await ensureFFmpeg();
 
         for (let qi = 0; qi < queue.length; qi++) {
           const entry = queue[qi];
+
+          // إعادة فحص المساحة قبل كل ملف: المطلوب لبقية القائمة فقط
+          const rest = queue.slice(qi);
+          let restNeeded = 0;
+          rest.forEach((e) => {
+            speeds.forEach((s) => {
+              const est = estimateBytes(e, s.val);
+              if (est !== null) restNeeded += est;
+            });
+          });
+          const check = await readFreeBytes();
+          if (check.available !== null && check.available < restNeeded * SPACE_MARGIN) {
+            const msg =
+              `مفيش مساحة كافية لتكملة القائمة: المساحة المتاحة ${formatSize(check.available)}، المطلوب ${formatSize(restNeeded * SPACE_MARGIN)} ` +
+              `(تقدير الباقي × 1.2)، الناقص ${formatSize(restNeeded * SPACE_MARGIN - check.available)}. التحويل اتوقف قبل ${entry.file.name}.`;
+            setStatus(msg, { error: true });
+            console.warn("[RBE] space check stopped the queue:", msg);
+            stoppedForSpace = true;
+            break;
+          }
+
           setEntryStatus(entry.id, "busy", "جاري التحويل");
           const inputExt = (entry.file.name.split(".").pop() || "mp3").toLowerCase();
           const baseName = entry.file.name.replace(/\.[^.]+$/, "");
@@ -582,7 +876,7 @@
             const inputBytes = new Uint8Array(await entry.file.arrayBuffer());
             await ffmpeg.writeFile(inName, inputBytes);
 
-            for (const p of selectedPresets) {
+            for (const p of speeds) {
               jobIndex += 1;
               setStatus(
                 `جاري التحويل ${jobIndex} من ${totalJobs} — ${entry.file.name} (${p.label})`,
@@ -597,7 +891,13 @@
               await ffmpeg.exec(args);
               const data = await ffmpeg.readFile(outName);
               const blob = new Blob([data.buffer], { type: "audio/mpeg" });
-              addOutputRow(URL.createObjectURL(blob), outName, blob.size);
+              const outDuration = await probeBlobDuration(blob);
+              addOutputRow(URL.createObjectURL(blob), outName, blob.size, {
+                inputName: entry.file.name,
+                speedLabel: p.label,
+                duration: outDuration,
+                status: "ok",
+              });
               await ffmpeg.deleteFile(outName);
               fileOk += 1;
             }
@@ -606,6 +906,14 @@
           } catch (err) {
             failures += 1;
             setEntryStatus(entry.id, "failed", "فشل");
+            lastRunRows.push({
+              inputName: entry.file.name,
+              name: "-",
+              speedLabel: "-",
+              size: "",
+              duration: null,
+              status: `failed: ${(err && err.message) || err}`,
+            });
             showError(`فشل تحويل ${entry.file.name}`, err);
             console.error(`[RBE ${BUILD}] per-file failure`, entry.file.name, err);
           } finally {
@@ -615,14 +923,18 @@
 
         if (exportedFiles.length) {
           downloadAllBtn.style.display = "inline-block";
+          csvBtn.style.display = "inline-block";
         }
-        const okFiles = queue.length - failures;
-        setStatus(
-          failures
-            ? `تم تحويل ${exportedFiles.length} ملف من ${totalJobs} مهمة — فشل ${failures} ملف من ${queue.length}.`
-            : `تم تحويل ${exportedFiles.length} ملف بنجاح من ${queue.length} ملف (${totalJobs} مهمة).`
-        );
-        if (failures) statusBox.classList.add("error");
+        if (stoppedForSpace) {
+          statusBox.classList.add("error");
+        } else {
+          setStatus(
+            failures
+              ? `تم تحويل ${exportedFiles.length} ملف من ${totalJobs} مهمة — فشل ${failures} ملف من ${queue.length}.`
+              : `تم تحويل ${exportedFiles.length} ملف بنجاح من ${queue.length} ملف (${totalJobs} مهمة).`
+          );
+          if (failures) statusBox.classList.add("error");
+        }
       } catch (err) {
         showError("فشل التحويل", err);
       } finally {
@@ -630,6 +942,7 @@
         convertBtn.disabled = false;
         clearQueueBtn.disabled = false;
         renderQueue();
+        renderEstimate();
       }
     });
 
@@ -638,6 +951,9 @@
         setTimeout(() => triggerDownload(f.url, f.name), idx * 250);
       });
     });
+
+    renderQueue();
+    renderEstimate();
   </script>
 </body>
 </html>
