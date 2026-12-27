@@ -37,6 +37,8 @@
    - `2` تعديل سريع (الفرز، الوضع، السرعات، صيغة الإخراج، وضع الجهاز) مع حفظ اختياري.
 4. حط ملفاتك في `input/` (أو حدد `input_list_file` في `config.json`)، والنتايج هتطلع في `output/`، والتقرير في `logs/report_YYYYMMDD_HHMMSS.txt`.
 
+**اختياري:** لو ثبّت `psutil` (`pip install psutil`)، الأداة هتقرأ حجم الرام، وده بيحسّن اختيار وضع الجهاز التلقائي (`auto`) بالإضافة لسطر الرام في تقرير `logs/`.
+
 أهم مفاتيح `config.json`: `speeds` (زي `["1/2","1/1.5","2"]`)، `multi_export` (تصدير كل السرعات لكل ملف)، `mode` (`process` أو `silence_only`)، `target_format` (`auto` أو صيغة محددة)، و`scheduling.device_profile`.
 
 ## المتطلبات
